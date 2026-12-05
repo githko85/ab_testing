@@ -1,0 +1,433 @@
+---
+title: "A/B Testing Cheat Sheet (Udacity UD257)"
+subtitle: "Key Concepts, Statistical Formulas, Design Checklists & Analysis Workflows"
+author: "Reference Notes — Google / Udacity UD257"
+date: last-modified
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+    code-fold: false
+    df-print: paged
+---
+
+::: {.callout-tip}
+### How to Use This Cheat Sheet
+This document distills **Udacity UD257 (*A/B Testing by Google*)** into a practical desk reference covering the end-to-end experiment lifecycle: **metrics → design → sizing → sanity checks → inference → launch decisions**.
+:::
+
+---
+
+## End-to-End A/B Testing Workflow
+
+```{mermaid}
+flowchart LR
+    A["1. Define Goal &<br/>Choose Metrics"] --> B["2. Characterize<br/>Variability & Size"]
+    B --> C["3. Design Experiment<br/>(Diversion, Population, Duration)"]
+    C --> D["4. Run Experiment &<br/>Sanity Checks"]
+    D -->|Pass| E["5. Analyze Results<br/>(Effect Size, Sign Test, Slices)"]
+    D -->|Fail| F["Debug Setup /<br/>Logging / Slicing"]
+    E --> G["6. Launch Decision<br/>& Ramp / Holdback"]
+```
+
+---
+
+## Lesson 1: Overview of A/B Testing
+
+### When to Use (and Not Use) A/B Testing
+
+| Good Fit for A/B Testing | Poor Fit for A/B Testing |
+|---|---|
+| Incremental UI, copy, ranking, or funnel changes | Testing *missing* experiences or brand-new products with no baseline |
+| Frequent, short-cycle user actions (clicks, sign-ups, checkout) | Rare, long-horizon decisions (buying a house, car, or enterprise contract) |
+| Measuring causal impact of a specific change | Small traffic volumes where minimum detectable effect ($d_{\min}$) is unreachable |
+| Quantifying trade-offs between competing metrics | Understanding *why* users behave a certain way (qualitative intent) |
+
+**Complementary methods** when A/B testing isn't enough:
+- **Retrospective / observational log analysis** (generate hypotheses, estimate baseline rates & variability)
+- **User Experience Research (UER)**, usability studies, focus groups, surveys (qualitative *why*)
+- **Human evaluation / raters** (search quality, content relevance)
+
+### Click-Through Rate (CTR) vs. Click-Through Probability (CTP)
+
+- **Click-Through Rate (CTR):** $\dfrac{\text{Total Clicks}}{\text{Total Pageviews}}$ — measures *usability / frequency* (one user can click multiple times).
+- **Click-Through Probability (CTP):** $\dfrac{\text{Unique Visitors Who Clicked}}{\text{Unique Visitors Who Viewed Page}}$ — measures *impact / conversion* (bounded in $[0, 1]$, naturally modeled by a Binomial distribution).
+
+### Binomial Distribution & Normal Approximation
+
+For a binary outcome (e.g., CTP) with $N$ independent observations and true probability $p$:
+
+$$\hat{p} = \frac{X}{N}, \qquad \text{SE}(\hat{p}) = \sqrt{\frac{\hat{p}(1 - \hat{p})}{N}}$$
+
+**Normal approximation rule of thumb:** Valid when both $N\hat{p} > 5$ and $N(1 - \hat{p}) > 5$.
+
+**Confidence Interval for a single proportion:**
+
+$$\text{CI}_{1-\alpha} = \hat{p} \pm z_{1-\alpha/2} \cdot \sqrt{\frac{\hat{p}(1 - \hat{p})}{N}}$$
+
+| Confidence Level ($1 - \alpha$) | Significance ($\alpha$) | Two-Sided $z_{1-\alpha/2}$ |
+|---|---|---|
+| 90% | 0.10 | $1.645$ |
+| **95%** | **0.05** | **$1.960$** |
+| 99% | 0.01 | $2.576$ |
+
+### Hypothesis Testing & Two-Proportion $z$-Test (Pooled)
+
+- **Null hypothesis ($H_0$):** $p_{\text{exp}} - p_{\text{cont}} = 0$
+- **Alternative hypothesis ($H_1$):** $p_{\text{exp}} - p_{\text{cont}} \neq 0$ (two-sided)
+
+| Reality \ Decision | Fail to Reject $H_0$ | Reject $H_0$ |
+|---|---|---|
+| **$H_0$ is True** | Correct ($1 - \alpha$) | **Type I Error** ($\alpha$, False Positive) |
+| **$H_0$ is False** | **Type II Error** ($\beta$, False Negative) | **Statistical Power** ($1 - \beta$, True Positive) |
+
+**Pooled standard error** (UD257 standard formula for comparing two proportions):
+
+$$\hat{p}_{\text{pool}} = \frac{X_{\text{cont}} + X_{\text{exp}}}{N_{\text{cont}} + N_{\text{exp}}}$$
+
+$$\text{SE}_{\text{pool}} = \sqrt{\hat{p}_{\text{pool}}(1 - \hat{p}_{\text{pool}})\left(\frac{1}{N_{\text{cont}}} + \frac{1}{N_{\text{exp}}}\right)}$$
+
+$$\hat{d} = \hat{p}_{\text{exp}} - \hat{p}_{\text{cont}}, \qquad m = z_{1-\alpha/2} \cdot \text{SE}_{\text{pool}}, \qquad \text{CI} = [\hat{d} - m,\ \hat{d} + m]$$
+
+$$z = \frac{\hat{d}}{\text{SE}_{\text{pool}}}$$
+
+### Statistical Significance vs. Practical Significance ($d_{\min}$)
+
+- **Statistical significance:** The CI excludes $0$ (the effect is unlikely due to random chance).
+- **Practical significance ($d_{\min}$):** The minimum effect size that matters to the business (accounting for engineering, maintenance, and opportunity cost).
+
+| Case | Confidence Interval vs. $0$ and $d_{\min}$ | Statistically Significant? | Practically Significant? | Recommended Action |
+|---|---|---|---|---|
+| 1 | Entire CI $> d_{\min}$ | Yes | Yes | **Launch** |
+| 2 | CI $> 0$, but CI straddles $d_{\min}$ | Yes | Uncertain | **Re-run with more power** or evaluate cost/benefit |
+| 3 | CI $> 0$, entire CI $< d_{\min}$ | Yes | No | **Do not launch** (real effect, too small to matter) |
+| 4 | CI straddles $0$ and stays within $[-d_{\min}, +d_{\min}]$ | No | No | **Do not launch** (confidently neutral) |
+| 5 | CI straddles both $0$ and $+d_{\min}$ | No | Uncertain | **Underpowered** — collect more data / re-run |
+| 6 | Entire CI $< -d_{\min}$ | Yes (negative) | Yes (harmful) | **Do not launch** |
+
+::: {.callout-note}
+### Sensitivity vs. Sample Size Intuition
+- Decreasing $d_{\min}$ (wanting to detect a smaller effect) **dramatically increases** required sample size: $n \propto \dfrac{1}{d_{\min}^2}$. Halving $d_{\min}$ requires **$4\times$ the sample size**.
+- Increasing baseline variance ($\hat{p}$ closer to $0.5$), decreasing $\alpha$, or increasing power ($1 - \beta$) all **increase** required sample size.
+:::
+
+---
+
+## Lesson 2: Policy & Ethics for Experiments
+
+UD257 adapts the Belmont Report into **four core ethical principles** for online experiments:
+
+1. **Risk:** What is the risk to participants? If the risk exceeds *minimal risk* (everyday life / routine online usage — e.g., medical, financial, emotional, or legal harm), formal **IRB / ethics review** is required.
+2. **Benefits:** What is the tangible benefit of the experiment to users, the product, or generalizable knowledge?
+3. **Choices:** What alternative choices do users have? (High switching costs — like a search engine, bank, or school platform — raise the ethical bar.)
+4. **Privacy:** What data is collected, is it identifiable (PII), how is it stored/protected, and would a reasonable user expect this data collection?
+
+**Informed consent** is generally not required for standard low-risk UI/product A/B tests covered by Terms of Service, *provided* no sensitive personal data is exposed and risk remains minimal.
+
+---
+
+## Lesson 3: Choosing and Characterizing Metrics
+
+### Invariant vs. Evaluation Metrics
+
+| Metric Type | Purpose | Expected Behavior | Examples |
+|---|---|---|---|
+| **Invariant Metrics** *(Sanity Checks)* | Verify randomization & data integrity | **No statistically significant difference** between Control and Experiment | Number of cookies/users routed, traffic split (50/50), pre-experiment click-through rate |
+| **Evaluation Metrics** | Measure the impact of the change | Expected to move if the hypothesis holds | Conversion rate, retention, revenue per user, click-through probability |
+
+- **Funnel thinking:** Map the user journey step by step (e.g., *Pageview → Click → Enroll → Complete*). Pair high-level business metrics with granular funnel metrics to diagnose *where* a change succeeded or failed.
+- **HEART framework** (Google): **H**appiness, **E**ngagement, **A**doption, **R**etention, **T**ask Success.
+- **Overall Evaluation Criterion (OEC):** A single composite metric (weighted combination of key metrics) used when multiple metrics trade off against each other.
+
+### Four Categories of Metrics
+
+1. **Sums & Counts** (e.g., total users visited)
+2. **Means, Medians & Percentiles** (e.g., average/median time on page, 90th-percentile latency)
+3. **Probabilities & Rates** (e.g., CTP, CTR, retention probability)
+4. **Ratios** (e.g., revenue per click, clicks per session — ratio of two random variables)
+
+### Sensitivity & Robustness
+
+A good evaluation metric must be both:
+- **Sensitive:** Moves when the change actually impacts user experience.
+- **Robust:** Does *not* fluctuate wildly due to outliers, bots, or unrelated noise.
+
+| Statistic | Sensitivity | Robustness | Best Used For |
+|---|---|---|---|
+| **Mean** | High (captures tail shifts) | Low (skewed by outliers) | Revenue, bounded metrics after outlier filtering |
+| **Median / Percentiles** | Lower for small center shifts | High (immune to extreme outliers) | Latency (p50, p90, p99), session duration |
+
+*How to validate sensitivity & robustness:* Run **A/A tests**, analyze **retrospective logs**, or replay **past experiments**.
+
+### Filtering & Segmenting
+
+- **Filtering:** Remove spam, fraud, bots, internal traffic, or malformed logs. *Crucial check:* Verify that filtering removes traffic **equally** from Control and Experiment (slice by country, browser, platform, day) so you don't introduce bias.
+- **Segmenting:** Break down metrics by key user/context attributes (e.g., new vs. returning, mobile vs. desktop, browser, geography) to spot localized bugs or heterogeneous effects.
+
+### Analytical vs. Empirical Variability
+
+#### Analytical Variance Formulas
+
+| Metric / Distribution | Analytical Variance / Standard Error |
+|---|---|
+| **Binomial (Probability $\hat{p}$)** | $\text{SE} = \sqrt{\dfrac{\hat{p}(1 - \hat{p})}{N}}$ |
+| **Normal / Mean ($\bar{x}$)** | $\text{SE} = \dfrac{s}{\sqrt{N}}$ |
+| **Difference of Means ($\bar{x}_1 - \bar{x}_2$)** | $\text{SE} = \sqrt{\dfrac{s_1^2}{N_1} + \dfrac{s_2^2}{N_2}}$ |
+| **Poisson (Counts, rate $\lambda$)** | $\text{Var}(X) = \lambda, \quad \text{SE}(\bar{x}) = \sqrt{\dfrac{\bar{x}}{N}}$ |
+| **Exponential / Lognormal (Durations)** | Heavy right skew — prefer medians/percentiles or empirical variance |
+| **Ratios ($A / B$)** | Analytical requires Delta Method; UD257 recommends **empirical variance** |
+
+#### Empirical Variance (A/A Tests & Bootstrapping)
+
+Use **empirical variance** whenever:
+- The metric has no clean analytical formula (medians, percentiles, complex ratios).
+- The **unit of diversion is coarser than the unit of analysis** (e.g., diverting by cookie/user while measuring pageview-level CTR), which introduces within-user correlation and causes analytical SE to *underestimate* true variability.
+
+**Two empirical approaches:**
+1. **Multiple A/A tests** (e.g., 10–20 small A/A splits): compute the difference in each split and take the standard deviation of those differences.
+2. **One large A/A test + Bootstrap:** randomly resample (with replacement) into pseudo-control and pseudo-experiment groups many times to estimate the empirical SE.
+
+#### Scaling Empirical SE to a New Sample Size
+
+When scaling an empirically estimated standard error ($\text{SE}_{\text{emp}}$, measured at $N_{\text{emp}}$ per group) to a new experiment:
+
+- **Equal group sizes ($N_{\text{cont}} = N_{\text{exp}} = N$):**
+
+$$\text{SE}_{\text{exp}} = \text{SE}_{\text{emp}} \cdot \sqrt{\frac{N_{\text{emp}}}{N}}$$
+
+- **Unequal group sizes ($N_{\text{cont}} \neq N_{\text{exp}}$, UD257 Lesson 5):** Because $\text{SE} \propto \sqrt{\frac{1}{N_{\text{cont}}} + \frac{1}{N_{\text{exp}}}}$, scale by the ratio of scaling factors:
+
+$$\frac{\text{SE}_{\text{exp}}}{\sqrt{\frac{1}{N_{\text{cont}}} + \frac{1}{N_{\text{exp}}}}} = \frac{\text{SE}_{\text{emp}}}{\sqrt{\frac{1}{N_{\text{emp}}} + \frac{1}{N_{\text{emp}}}}} \implies \text{SE}_{\text{exp}} = \text{SE}_{\text{emp}} \cdot \sqrt{\frac{\frac{1}{N_{\text{cont}}} + \frac{1}{N_{\text{exp}}}}{\frac{2}{N_{\text{emp}}}}}$$
+
+---
+
+## Lesson 4: Designing an Experiment
+
+### Unit of Diversion
+
+The **unit of diversion** is the entity randomized into Control vs. Experiment.
+
+| Unit of Diversion | Consistency | Pros | Cons |
+|---|---|---|---|
+| **User ID** | Cross-device, persistent | Stable user experience; avoids cross-device contamination | Only works for logged-in users; PII/privacy considerations |
+| **Anonymous ID / Cookie** | Per browser/device | Works for logged-out traffic; standard default for web | Resets on cookie clear, incognito, or device switch |
+| **Event (Pageview / Request)** | None (changes every load) | Maximum statistical power; zero user-level correlation | Only usable for invisible/backend changes (latency, ranking) |
+| **Device ID** | Per mobile device | Persistent on mobile apps | Tied to device, not shared accounts; privacy rules |
+| **IP Address** | Coarse / shared | Infrastructure-level changes | Shared by offices/universities/NATs; changes on mobile networks |
+
+::: {.callout-warning}
+### Unit of Diversion vs. Unit of Analysis
+- **Unit of Analysis** = the denominator of your metric (e.g., *pageviews* in CTR, *cookies* in CTP).
+- If **Unit of Diversion = Unit of Analysis** (e.g., cookie diversion + cookie-level CTP), observations are independent and **analytical variance is accurate**.
+- If **Unit of Diversion is coarser than Unit of Analysis** (e.g., cookie diversion + pageview-level CTR), observations from the same user are correlated → **analytical variance is too small** (inflated false positives). Use **empirical variance** or delta method.
+:::
+
+### Population & Targeting
+
+- **Inter-user experiments:** Different users see Control vs. Experiment (standard A/B test).
+- **Intra-user experiments:** Same user sees both over time (useful only if no carryover/learning effects).
+- **Target population:**
+  - *Global:* All eligible traffic (simplest, fastest to size).
+  - *Cohort:* Subset of users entering the experiment at the same time (e.g., *new users only* — isolates true effect from **change aversion** and **novelty effects**, essential for retention experiments).
+  - *Filtered traffic:* Restrict to affected geography, language, or browser to avoid diluting the effect size with unaffected users!
+
+### Sample Size, Duration & Exposure
+
+#### Analytical Sample Size Formula (Two Proportions, Equal Split)
+
+For baseline proportion $p_0$, minimum detectable effect $d_{\min}$ ($p_1 = p_0 + d_{\min}$), significance $\alpha$, and power $1 - \beta$:
+
+$$\bar{p} = \frac{p_0 + p_1}{2}$$
+
+$$n_{\text{per group}} = \left(\frac{z_{1-\alpha/2}\sqrt{2\bar{p}(1 - \bar{p})} + z_{1-\beta}\sqrt{p_0(1 - p_0) + p_1(1 - p_1)}}{d_{\min}}\right)^2$$
+
+Total required sample size across both groups: $N_{\text{total}} = 2 \cdot n_{\text{per group}}$.
+
+*(Common rule-of-thumb approximation for $\alpha = 0.05, 1-\beta = 0.80$: $n_{\text{per group}} \approx \dfrac{16\,\sigma^2}{d_{\min}^2}$ where $\sigma^2 = p_0(1 - p_0)$.)*
+
+#### Duration vs. Traffic Fraction Trade-Off
+
+- Don't just run at 100% traffic for 1 day!
+- **Weekly cycles & seasonality:** Run for at least **1–2 full weeks** to capture weekday vs. weekend behavior.
+- **Risk mitigation:** Start with a smaller traffic fraction if the change carries engineering, revenue, or press risk.
+- **Learning effects:**
+  - **Change aversion:** Existing users initially perform *worse* because the UI is unfamiliar, then recover.
+  - **Novelty effect:** Existing users initially engage *more* out of curiosity, then decay.
+  - *Mitigation:* Run long enough to reach a **plateau**, use **cohort analysis** (new vs. returning users), or measure **pre-period vs. post-period** differences.
+
+---
+
+## Lesson 5: Analyzing Results
+
+### Step 1: Sanity Checks (Invariant Metrics)
+
+::: {.callout-important}
+### "Do Not Pass Go" Rule
+**Always run sanity checks *before* looking at evaluation metrics.** If a sanity check fails, **stop immediately and debug** — any conclusions drawn from evaluation metrics afterward are almost certainly invalid.
+:::
+
+#### Choosing Invariant Metrics (Two Categories)
+
+1. **Population Sizing Metrics:** Counts based on the unit of diversion *and* related units (signed-in users, cookies, events). Even units not directly randomized (e.g., cookies or events when diverting by user ID, or users/cookies when diverting by event) should remain evenly split — an imbalance can warn you of cookie churn or unintended behavioral side effects.
+2. **Other Invariants:** Metrics that occur **before** the user is exposed to the change (e.g., Start Now button CTR before reaching a redesigned course list) or backend metrics untouched by a UI experiment (e.g., video load time). Metrics *downstream* of the change are **not** valid invariants.
+
+#### Population Split Check (Binomial, True $p = 0.5$)
+
+Given $N_{\text{cont}}$ and $N_{\text{exp}}$, unlike Lesson 1 (where true $p$ is unknown and the CI is centered around $\hat{p}$), here the **true probability $p = 0.5$ is known** under proper 50/50 randomization — so construct the CI around $0.5$ and test whether $\hat{p}$ falls inside it:
+
+$$\hat{p} = \frac{N_{\text{cont}}}{N_{\text{cont}} + N_{\text{exp}}}, \qquad \text{SE} = \sqrt{\frac{0.5 \times 0.5}{N_{\text{cont}} + N_{\text{exp}}}}, \qquad \text{CI}_{95\%} = 0.5 \pm 1.96 \cdot \text{SE}$$
+
+- **Pass:** $\hat{p} \in \text{CI}_{95\%}$ *(minor day-to-day noise is expected; no need to dig into daily splits if the overall check passes).*
+- **Fail (Sample Ratio Mismatch / SRM):** $\hat{p} \notin \text{CI}_{95\%}$ → inspect day-by-day data immediately.
+
+#### Debugging a Failed Sanity Check
+
+1. **Check day-by-day breakdown:** Is one outlier day driving the mismatch, or is it skewed across most days (e.g., 11 of 14 days → systemic issue)?
+2. **Audit data capture / logging *(most common cause)*:** Especially for new or rarely triggered experiences — verify events are captured identically in Control and Experiment.
+3. **Audit experiment setup & filters with engineers:** Check diversion logic, asymmetric filters (e.g., English-only applied to Experiment but not Control), or infrastructure bugs (e.g., cookie resets/churn).
+4. **Slice & inspect cookie age:** Segment by country, language, platform/browser, and **cookie age** (are new vs. old cookies unevenly split?).
+5. **Run a retrospective analysis:** Attempt to recreate experiment diversion directly from raw logs to see if the issue is endemic to the design.
+6. **Compare pre-period vs. experiment period:**
+   - Imbalance in **both** pre-period and experiment → **infrastructure / setup bug**.
+   - Imbalance **only** in experiment → **experiment-induced / data capture bug**.
+7. **Rule out learning effects:** True learning effects start small and grow over time — a large imbalance on Day 1 is *not* a learning effect.
+
+### Step 2: Evaluating a Single Metric
+
+1. Compute point estimate $\hat{d} = \hat{p}_{\text{exp}} - \hat{p}_{\text{cont}}$, pooled (or scaled empirical) $\text{SE}$, and $95\%$ CI.
+2. Compare the CI against **both** $0$ (statistical significance) and $d_{\min}$ (practical significance).
+3. If results are **not statistically significant** (especially when a difference was expected), slice by platform, day of week, or user segment to catch bugs or uncover new hypotheses.
+4. **Cross-check with the Non-Parametric Sign Test:**
+   - Compare Treatment vs. Control on each **day** of the experiment.
+   - Count $k$ = number of days where Treatment $>$ Control out of $D$ total days.
+   - Under $H_0$, $k \sim \text{Binomial}(D, 0.5)$. Because $D$ is small (e.g., 7–14 days), **do not use the Normal approximation** — compute the **exact two-tailed binomial $p$-value**.
+   - **When the Sign Test and Parametric Test Disagree:**
+     - Non-parametric sign tests inherently have **lower statistical power** (the cost of making no distributional assumptions), so disagreement is a cue to investigate rather than an automatic failure.
+     - Inspect which specific days were positive — e.g., strong lift on **weekends** (4/4 positive) with zero effect on **weekdays** (5/10 positive) can produce a significant aggregate CI alongside a non-significant sign test ($9/14 \implies p = 0.4240$). Decide whether a weekend-only effect justifies launching or requires iterating to reach weekday users.
+
+#### Watch Out for Simpson's Paradox
+
+**Simpson's Paradox** occurs when an aggregate trend **reverses** inside every subgroup (e.g., Berkeley graduate admissions by department, or CTR higher in Experiment for *both* new and experienced users, yet *lower* overall because Control had a larger share of higher-CTR new users).
+
+- **Cause 1 (most common):** A faulty experiment setup causing uneven subgroup splits — **run sanity checks across key slices** (e.g., new vs. experienced users), not just globally!
+- **Cause 2 (valid setup, behavioral shift):** When diverting by user ID, the change itself may cause one subgroup to generate fewer pageviews (e.g., fewer refreshes) and another to generate more, altering the denominator mix.
+- **Action:** Never launch based solely on subgroup wins until you understand *why* subgroup traffic/pageview counts shifted.
+
+### Step 3: Multiple Metrics & Multiple Testing
+
+When testing $m$ metrics (or variants / slices) each at individual significance level $\alpha_{\text{ind}}$:
+
+$$\alpha_{\text{overall}} = P(\text{at least 1 false positive}) = 1 - (1 - \alpha_{\text{ind}})^m$$
+
+*(Assumes **independent** metrics — when metrics are correlated, this is a conservative overestimate.)*
+
+| Number of Tests ($m$) | $\alpha_{\text{ind}} = 0.05$ FWER | $\alpha_{\text{ind}} = 0.01$ FWER |
+|---|---|---|
+| 1 | 5.0% | 1.0% |
+| 3 | 14.3% | 3.0% |
+| 5 | 22.6% | 4.9% |
+| 10 | 40.1% | 9.6% |
+| 20 | 64.2% | 18.2% |
+
+- **Exploratory vs. Automated Alerting:** Chance false positives are **not repeatable** — in exploratory analysis, check repeatability across days, slices, or bootstrap resamples. Use formal multiple-comparison corrections especially for **automated alerting / experiment frameworks**, and **plan your correction upfront during sizing**.
+
+#### Correction Methods
+
+| Method | Formula / Rule | Controls | Assumptions & Trade-Off |
+|---|---|---|---|
+| **Bonferroni** | $\alpha_{\text{ind}} = \dfrac{\alpha_{\text{overall}}}{m}$ | FWER (Family-Wise Error Rate) | Simple, makes **no independence assumption** (guaranteed $\le \alpha_{\text{overall}}$), but **too conservative for correlated funnel metrics** (reduces launches / power) |
+| **Šidák** *(Independent)* | $\alpha_{\text{ind}} = 1 - (1 - \alpha_{\text{overall}})^{1/m}$ | FWER | Assumes metric independence; slightly less conservative than Bonferroni |
+| **False Discovery Rate (FDR)** *(e.g., Benjamini-Hochberg)* | $\text{FDR} = E\!\left[\dfrac{\text{False Positives}}{\text{Total Rejections}}\right]$; sort $p_{(1)} \le \dots \le p_{(m)}$, reject up to largest $k$ with $p_{(k)} \le \dfrac{k}{m} q$ | Expected fraction of rejected nulls that are false positives | Makes sense for **large $m$ (100–200+ metrics)**: e.g., FDR $= 0.05$ with 100 rejections tolerates ~5 false positives alongside ~95 true positives (even when FWER $\approx 1$) |
+
+#### Interpreting Multiple Metrics & OEC Trade-Offs
+
+- **Related & composite metrics:** Expect related metrics (e.g., CTR and CTP) to move in the same direction. For composite metrics like $\text{RPM} = \text{CTR} \times \text{CPC}$, inspect the component metrics to understand *why* the composite moved.
+- **Conflicting metrics (e.g., stay time ↓, clicks ↑):** Quantitative testing alone cannot tell you which direction is better — you must understand user behavior and company priorities.
+- **OEC Reality Check (Google's Lesson):** An Overall Evaluation Criterion helps frame trade-offs between short-term metrics (clicks) and long-term investments (return visits), **but does not absolve you from understanding why individual metrics moved**. Even when Google derived OEC weights from hundreds of past launch decisions, decision-makers still insisted on seeing which individual metrics changed. Treat an OEC as a guiding alignment tool, not blind autopilot.
+
+### Step 4: Drawing Conclusions, Ramp-Up & Changes Over Time
+
+#### Three Core Launch Questions
+
+The end goal of A/B testing is the **business recommendation** demonstrating judgment — not just running formulas. Before launching, ask:
+
+1. **Do I have statistically significant *and* practically significant results** to justify the change?
+2. **Do I understand what the change did to the user experience?**
+   - If some metrics move and others don't: normal for a small tweak, suspicious for a major redesign.
+   - If effects differ across slices (e.g., **bolding** improves readability in English/German alphabets but harms readability in Chinese/Japanese/Korean characters): check for bugs, understand user differences, and consider **slice-specific treatments** (or fine-tuning when a feature helps e.g. 70% of users but hurts 30%).
+3. **Is it worth it?** Weigh the reward against **engineering & maintenance costs**, **customer support / sales impact**, and **opportunity cost**. For major or first-time features, consider running multiple experiments before full launch.
+
+#### Ramp-Up, Removing Filters & Disappearing Launch Effects
+
+- **Always ramp up gradually** (e.g., 1% → 10% → 50% → 100%) and **remove experiment filters during ramp-up** (e.g., expand from English-only to all traffic) to catch **incidental impact on unaffected users**.
+- **Why initially significant effects can flatten or disappear during ramp-up:**
+  1. **Seasonality & events** (e.g., students on summer vacation, Black Friday / Cyber Monday) → use a **Holdback** (launch to everyone except a small holdback left on Control; expect to see the *reverse* of the experiment lift in the holdback and monitor repeatability over time).
+  2. **Learning effects** (**novelty effect** or **change aversion** as adoption evolves) → diagnose with **pre-period & post-period analysis combined with cohort analysis**.
+  3. **Advertiser / marketplace budget constraints** → if budgets aren't properly controlled, effects can dilute as traffic scales up.
+
+---
+
+## Quick-Reference Python (`scipy.stats`) Snippets
+
+```python
+import math
+from scipy import stats
+
+# 1. Sanity check: 50/50 population split
+def sanity_check_split(n_cont: int, n_exp: int, alpha: float = 0.05):
+    n_tot = n_cont + n_exp
+    p_hat = n_cont / n_tot
+    se = math.sqrt(0.5 * 0.5 / n_tot)
+    z_crit = stats.norm.ppf(1 - alpha / 2)
+    ci = (0.5 - z_crit * se, 0.5 + z_crit * se)
+    return {"p_hat": p_hat, "ci": ci, "pass": ci[0] <= p_hat <= ci[1]}
+
+# 2. Two-proportion pooled z-test & confidence interval (UD257)
+def two_prop_ztest(x_cont: int, n_cont: int, x_exp: int, n_exp: int,
+                   d_min: float = 0.0, alpha: float = 0.05):
+    p_cont, p_exp = x_cont / n_cont, x_exp / n_exp
+    d_hat = p_exp - p_cont
+    p_pool = (x_cont + x_exp) / (n_cont + n_exp)
+    se_pool = math.sqrt(p_pool * (1 - p_pool) * (1 / n_cont + 1 / n_exp))
+    z_crit = stats.norm.ppf(1 - alpha / 2)
+    ci = (d_hat - z_crit * se_pool, d_hat + z_crit * se_pool)
+    z_stat = d_hat / se_pool
+    p_val = 2 * stats.norm.sf(abs(z_stat))
+    return {
+        "d_hat": d_hat, "se_pool": se_pool, "ci": ci,
+        "z_stat": z_stat, "p_value": p_val,
+        "stat_sig": p_val < alpha,
+        "prac_sig": ci[0] > d_min,
+    }
+
+# 3. Sample size per group (two proportions, equal split)
+def sample_size_proportions(p0: float, d_min: float,
+                            alpha: float = 0.05, power: float = 0.80) -> int:
+    p1 = p0 + d_min
+    p_bar = (p0 + p1) / 2
+    z_alpha = stats.norm.ppf(1 - alpha / 2)
+    z_beta = stats.norm.ppf(power)
+    num = (z_alpha * math.sqrt(2 * p_bar * (1 - p_bar))
+           + z_beta * math.sqrt(p0 * (1 - p0) + p1 * (1 - p1)))
+    return math.ceil((num / d_min) ** 2)
+
+# 4. Scale empirical SE to unequal experiment group sizes (UD257 Lesson 5)
+def scale_empirical_se(se_emp: float, n_emp_per_group: int,
+                       n_cont: int, n_exp: int) -> float:
+    return se_emp * math.sqrt((1 / n_cont + 1 / n_exp) / (2 / n_emp_per_group))
+
+# 5. Daily sign test (exact two-sided binomial)
+def sign_test(success_days: int, total_days: int) -> float:
+    return stats.binomtest(success_days, total_days, p=0.5, alternative="two-sided").pvalue
+
+# 6. Multiple testing: FWER & Bonferroni individual alpha / critical z
+def fwer(alpha_ind: float, m: int) -> float:
+    return 1 - (1 - alpha_ind) ** m
+
+def bonferroni_z(alpha_overall: float, m: int) -> tuple[float, float]:
+    alpha_ind = alpha_overall / m
+    return alpha_ind, stats.norm.ppf(1 - alpha_ind / 2)
+```

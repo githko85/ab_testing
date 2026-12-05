@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Data Science Consulting Team">
-<meta name="dcterms.date" content="2026-11-18">
+<meta name="dcterms.date" content="2026-12-04">
 
 <title>FaceZonGoogAppFlix Webpage A/B Test</title>
 <style>
@@ -2419,7 +2419,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 18, 2026</p>
+      <p class="date">December 4, 2026</p>
     </div>
   </div>
   
@@ -2476,7 +2476,7 @@ window.Quarto = {
 <section id="data-loading-structural-overview" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="data-loading-structural-overview"><span class="header-section-number">2</span> Data Loading &amp; Structural Overview</h2>
 <p>We load the raw export directly from <code>ab_data.csv/ab_data.csv</code> (note that <code>ab_data.csv</code> in the project directory is an extracted folder containing the CSV file of the same name) without altering or dropping any rows.</p>
-<div id="0bd29083" class="cell" data-execution_count="1">
+<div id="8bcd13e1" class="cell" data-execution_count="1">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -2560,7 +2560,7 @@ window.Quarto = {
 </div>
 <section id="schema-sample-records" class="level3" data-number="2.1">
 <h3 data-number="2.1" class="anchored" data-anchor-id="schema-sample-records"><span class="header-section-number">2.1</span> Schema &amp; Sample Records</h3>
-<div id="b865fab2" class="cell" data-execution_count="2">
+<div id="6e97888d" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>schema_df <span class="op">=</span> pd.DataFrame(</span>
@@ -2679,7 +2679,7 @@ window.Quarto = {
 </tbody>
 </table>
 <p>Below are the first 5 rows and a reproducible random sample of 5 rows from the raw file.</p>
-<div id="41fa440f" class="cell" data-execution_count="3">
+<div id="2ba5316c" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>raw_df.head(<span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -2746,7 +2746,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<div id="4494b26b" class="cell" data-execution_count="4">
+<div id="d437c253" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>raw_df.sample(<span class="dv">5</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -2819,7 +2819,7 @@ window.Quarto = {
 <section id="data-completeness-value-validation" class="level2" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="data-completeness-value-validation"><span class="header-section-number">3</span> Data Completeness &amp; Value Validation</h2>
 <p>Before inspecting experiment assignment integrity, we validate missingness, exact row duplication, categorical/binary domains, and timestamp parseability.</p>
-<div id="b6c4690c" class="cell" data-execution_count="5">
+<div id="723c9d5c" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Parse timestamp into a helper series without overwriting raw columns</span></span>
@@ -2908,7 +2908,7 @@ window.Quarto = {
 </div>
 <section id="marginal-value-frequencies" class="level3" data-number="3.1">
 <h3 data-number="3.1" class="anchored" data-anchor-id="marginal-value-frequencies"><span class="header-section-number">3.1</span> Marginal Value Frequencies</h3>
-<div id="9425372f" class="cell" data-execution_count="6">
+<div id="250f0319" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> freq_table(series: pd.Series, name: <span class="bu">str</span>) <span class="op">-&gt;</span> pd.DataFrame:</span>
@@ -3003,7 +3003,7 @@ window.Quarto = {
 <p>In a cleanly instrumented A/B test, every <code>control</code> user should see <code>old_page</code>, every <code>treatment</code> user should see <code>new_page</code>, and each <code>user_id</code> should appear once (unless repeated exposures are explicitly part of the design).</p>
 <section id="group-vs.-landing-page-alignment" class="level3" data-number="4.1">
 <h3 data-number="4.1" class="anchored" data-anchor-id="group-vs.-landing-page-alignment"><span class="header-section-number">4.1</span> Group vs. Landing Page Alignment</h3>
-<div id="573c2e0c" class="cell" data-execution_count="7">
+<div id="125faeae" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>ct_counts <span class="op">=</span> pd.crosstab(</span>
@@ -3055,7 +3055,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<div id="2e4fdd84" class="cell" data-execution_count="8">
+<div id="25d85d99" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Diagnostic flags on an exploratory working copy (raw_df remains untouched)</span></span>
@@ -3143,7 +3143,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<div id="1bd876b9" class="cell" data-execution_count="9">
+<div id="04ebcfd0" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">4.2</span>))</span>
@@ -3210,7 +3210,7 @@ window.Quarto = {
 <section id="duplicate-user_id-audit-overlap-with-misalignment" class="level3" data-number="4.2">
 <h3 data-number="4.2" class="anchored" data-anchor-id="duplicate-user_id-audit-overlap-with-misalignment"><span class="header-section-number">4.2</span> Duplicate <code>user_id</code> Audit &amp; Overlap with Misalignment</h3>
 <p>Next, we inspect how repeated <code>user_id</code> entries behave and how they intersect with the <code>3,893</code> misaligned rows.</p>
-<div id="8b4d3a55" class="cell" data-execution_count="10">
+<div id="6c126b11" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>n_unique_users <span class="op">=</span> eda_df[<span class="st">&quot;user_id&quot;</span>].nunique()</span>
@@ -3260,7 +3260,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<div id="4af19367" class="cell" data-execution_count="11">
+<div id="18edeab4" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Cross-tabulate misaligned status against duplicate user_id membership</span></span>
@@ -3317,7 +3317,7 @@ window.Quarto = {
 </div>
 </div>
 <p>Every single misaligned row (<code>3,893</code> of <code>3,893</code>) belongs to a duplicated <code>user_id</code>. To understand <em>why</em> these users appear twice, we classify all <code>3,894</code> duplicated users by their assignment pattern across their two records:</p>
-<div id="6ab5c93f" class="cell" data-execution_count="12">
+<div id="fa679a83" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>dup_rows <span class="op">=</span> eda_df[eda_df[<span class="st">&quot;is_dup_user&quot;</span>]].sort_values([<span class="st">&quot;user_id&quot;</span>, <span class="st">&quot;ts&quot;</span>])</span>
@@ -3395,7 +3395,7 @@ window.Quarto = {
 <section id="concrete-examples-of-duplicated-user-records" class="level4" data-number="4.2.1">
 <h4 data-number="4.2.1" class="anchored" data-anchor-id="concrete-examples-of-duplicated-user-records"><span class="header-section-number">4.2.1</span> Concrete Examples of Duplicated User Records</h4>
 <p>Inspecting concrete examples makes the logging artifact immediately clear:</p>
-<div id="0b425791" class="cell" data-execution_count="13">
+<div id="f330b6c3" class="cell" data-execution_count="13">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Sample one user from each major pattern + the single fully aligned duplicate user</span></span>
@@ -3524,7 +3524,7 @@ window.Quarto = {
 <section id="temporal-coverage-traffic-patterns" class="level2" data-number="5">
 <h2 data-number="5" class="anchored" data-anchor-id="temporal-coverage-traffic-patterns"><span class="header-section-number">5</span> Temporal Coverage &amp; Traffic Patterns</h2>
 <p>Next, we inspect the experiment timeline to check duration, boundary-day completeness, daily traffic stability, and whether misaligned logging was a localized incident or an ongoing issue.</p>
-<div id="3d625685" class="cell" data-execution_count="14">
+<div id="2fbef8f5" class="cell" data-execution_count="14">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>ts_min <span class="op">=</span> eda_df[<span class="st">&quot;ts&quot;</span>].<span class="bu">min</span>()</span>
@@ -3595,7 +3595,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<div id="d683c6c6" class="cell" data-execution_count="15">
+<div id="8f960e76" class="cell" data-execution_count="15">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>daily_stats <span class="op">=</span> (</span>
@@ -3909,7 +3909,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<div id="d372498e" class="cell" data-execution_count="16">
+<div id="20466f9f" class="cell" data-execution_count="16">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">7.2</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
@@ -4010,7 +4010,7 @@ window.Quarto = {
 <p>All conversion rates below are computed on the <strong>uncleaned raw dataset</strong> (including misaligned and duplicated records) and carry <strong>no statistical significance claims</strong>. Formal estimation and testing belong in Phase 2 after data-cleaning rules are finalized.</p>
 </div>
 </div>
-<div id="65e0ea86" class="cell" data-execution_count="17">
+<div id="46a07b4d" class="cell" data-execution_count="17">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>overall_conv <span class="op">=</span> eda_df[<span class="st">&quot;converted&quot;</span>].mean()</span>
@@ -4114,7 +4114,7 @@ window.Quarto = {
 </div>
 <section id="breakdown-group-landing_page" class="level3" data-number="6.1">
 <h3 data-number="6.1" class="anchored" data-anchor-id="breakdown-group-landing_page"><span class="header-section-number">6.1</span> 2×2 Breakdown (<code>group</code> × <code>landing_page</code>)</h3>
-<div id="c316c6b6" class="cell" data-execution_count="18">
+<div id="1dabefdd" class="cell" data-execution_count="18">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>cell_conv <span class="op">=</span> (</span>
@@ -4192,7 +4192,7 @@ window.Quarto = {
 </section>
 <section id="daily-raw-conversion-rate-trend-by-group" class="level3" data-number="6.2">
 <h3 data-number="6.2" class="anchored" data-anchor-id="daily-raw-conversion-rate-trend-by-group"><span class="header-section-number">6.2</span> Daily Raw Conversion Rate Trend by Group</h3>
-<div id="6d2ba47e" class="cell" data-execution_count="19">
+<div id="b2cf717b" class="cell" data-execution_count="19">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>daily_group_conv <span class="op">=</span> (</span>
