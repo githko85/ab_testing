@@ -11,3 +11,6 @@ wheels/
 
 # Agent customizations
 .agents/
+
+# Local reference notes (untracked)
+reference/

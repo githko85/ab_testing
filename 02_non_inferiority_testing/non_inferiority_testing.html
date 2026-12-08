@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Andrew Johnson">
+<meta name="dcterms.date" content="2026-12-08">
+
+<title>Non-Inferiority Testing &amp; Launch Guardrails</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="non_inferiority_testing_files/libs/clipboard/clipboard.min.js"></script>
+<script src="non_inferiority_testing_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="non_inferiority_testing_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="non_inferiority_testing_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="non_inferiority_testing_files/libs/quarto-html/popper.min.js"></script>
+<script src="non_inferiority_testing_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="non_inferiority_testing_files/libs/quarto-html/anchor.min.js"></script>
+<link href="non_inferiority_testing_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="non_inferiority_testing_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="non_inferiority_testing_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="non_inferiority_testing_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="non_inferiority_testing_files/libs/bootstrap/bootstrap-4f411e114d711e524ac8968afe1debc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#bottom-line" id="toc-bottom-line" class="nav-link active" data-scroll-target="#bottom-line">Bottom Line</a></li>
+  <li><a href="#decision-zones-confidence-interval-duality" id="toc-decision-zones-confidence-interval-duality" class="nav-link" data-scroll-target="#decision-zones-confidence-interval-duality">Decision Zones &amp; Confidence Interval Duality</a></li>
+  <li><a href="#choosing-the-margin-delta-sizing-sensitivity-mc-calibration" id="toc-choosing-the-margin-delta-sizing-sensitivity-mc-calibration" class="nav-link" data-scroll-target="#choosing-the-margin-delta-sizing-sensitivity-mc-calibration">Choosing the Margin <span class="math inline">\(\delta\)</span>, Sizing Sensitivity &amp; MC Calibration</a></li>
+  <li><a href="#sequential-non-inferiority-guardrail-monitoring" id="toc-sequential-non-inferiority-guardrail-monitoring" class="nav-link" data-scroll-target="#sequential-non-inferiority-guardrail-monitoring">Sequential Non-Inferiority &amp; Guardrail Monitoring</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Non-Inferiority Testing &amp; Launch Guardrails</h1>
+<p class="subtitle lead">Hypothesis Framing, Confidence Interval Duality, Margin Sizing, and Sequential Guardrail Trade-Offs</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Andrew Johnson </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 8, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="bottom-line" class="level2">
+<h2 class="anchored" data-anchor-id="bottom-line">Bottom Line</h2>
+<p>A standard superiority test that fails to reject <span class="math inline">\(H_0: \Delta = 0\)</span> (<code>p &gt; 0.05</code>) <strong>does not prove a change is safe to ship</strong>—it merely indicates the experiment lacked evidence of a lift. When evaluating infrastructure migrations, cost-saving backend rewrites, or latency/guardrail metrics where the business goal is proving a launch causes <strong>no unacceptable harm</strong>, teams must invert the hypotheses into a <strong>non-inferiority test</strong>:</p>
+<p><span class="math display">\[H_0: \Delta \le -\delta \quad \text{(unacceptable degradation)} \qquad \text{vs.} \qquad H_1: \Delta &gt; -\delta \quad \text{(non-inferior)}\]</span></p>
+<ul>
+<li><strong>Exact CI duality:</strong> Rejecting <span class="math inline">\(H_0\)</span> at one-sided level <span class="math inline">\(\alpha\)</span> (<span class="math inline">\(z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE} &gt; z_{1-\alpha}\)</span>) is algebraically identical to verifying that the <strong>lower bound of a two-sided <span class="math inline">\((1 - 2\alpha)\)</span> confidence interval</strong> lies strictly above <span class="math inline">\(-\delta\)</span> (a <strong>90% two-sided CI</strong> for one-sided <span class="math inline">\(\alpha = 0.05\)</span>, or a <strong>95% two-sided CI</strong> for one-sided <span class="math inline">\(\alpha = 0.025\)</span>).</li>
+<li><strong>Why “not significant” <span class="math inline">\(\neq\)</span> “safe”:</strong> In our <a href="../03_webpage_conversion_test/webpage_conversion_analysis.qmd">webpage conversion audit</a>, <code>new_page</code> showed a non-significant -1.31% relative change (<span class="math inline">\(p =\)</span> 0.1899), yet its two-sided 95% CI [-3.26%, +0.64%] <strong>fails non-inferiority</strong> for any business margin tighter than <strong>3.26% relative</strong> (<code>p =</code> 0.2454 at <span class="math inline">\(\delta = 2\%\)</span> relative).</li>
+<li><strong>Sizing &amp; peeking discipline:</strong> Clearing a 5% relative margin (0.60 pp on a 12% baseline) at 80% power requires <strong>36,271 users/arm</strong> (<span class="math inline">\(\alpha = 0.05\)</span> one-sided) under a neutral migration (<span class="math inline">\(\Delta = 0\)</span>). Naive peeking across 5 checkpoints inflates false-clearance risk at the <span class="math inline">\(-\delta\)</span> boundary from <strong>5.0%</strong> to <strong>13.31%</strong>, whereas <strong>one-sided O’Brien–Fleming</strong> holds false-clearance at <strong>5.12%</strong> while preserving <strong>78.7%</strong> power.</li>
+</ul>
+<hr>
+</section>
+<section id="decision-zones-confidence-interval-duality" class="level2">
+<h2 class="anchored" data-anchor-id="decision-zones-confidence-interval-duality">Decision Zones &amp; Confidence Interval Duality</h2>
+<p>A non-inferiority test shifts the decision threshold from <span class="math inline">\(0\)</span> to <span class="math inline">\(-\delta\)</span>. Because the Wald test statistic <span class="math inline">\(z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE}\)</span> exceeds <span class="math inline">\(z_{1-\alpha}\)</span> if and only if <span class="math inline">\(\hat{\Delta} - z_{1-\alpha}\mathrm{SE} &gt; -\delta\)</span>, stakeholders can read non-inferiority directly from a two-sided <span class="math inline">\((1 - 2\alpha)\)</span> confidence interval:</p>
+<div id="68b7d8ff" class="cell" data-execution_count="2">
+<details class="code-fold">
+<summary>Show 4-scenario non-inferiority CI duality forest plot code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.8</span>, <span class="fl">4.4</span>))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>delta_pp <span class="op">=</span> MARGIN_ABS <span class="op">*</span> <span class="fl">100.0</span>  <span class="co"># 0.60 pp</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>scenarios <span class="op">=</span> [</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"1. Superior &amp; Non-Inferior</span><span class="ch">\n</span><span class="st">(Ship — beats baseline)"</span>, <span class="op">+</span><span class="fl">0.55</span>, <span class="fl">0.30</span>, COLORS[<span class="st">"pass"</span>]),</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"2. Non-Inferior (Neutral)</span><span class="ch">\n</span><span class="st">(Ship — clears -δ margin)"</span>, <span class="op">-</span><span class="fl">0.10</span>, <span class="fl">0.32</span>, COLORS[<span class="st">"control"</span>]),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"3. Inconclusive</span><span class="ch">\n</span><span class="st">(Do not ship — spans -δ)"</span>, <span class="op">-</span><span class="fl">0.35</span>, <span class="fl">0.42</span>, COLORS[<span class="st">"warn"</span>]),</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"4. Statistically Inferior</span><span class="ch">\n</span><span class="st">(Reject — below zero &amp; -δ)"</span>, <span class="op">-</span><span class="fl">0.95</span>, <span class="fl">0.30</span>, COLORS[<span class="st">"fail"</span>]),</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>y_pos <span class="op">=</span> np.arange(<span class="bu">len</span>(scenarios))[::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>ax.axvspan(<span class="op">-</span><span class="fl">1.6</span>, <span class="op">-</span>delta_pp, color<span class="op">=</span>COLORS[<span class="st">"fail"</span>], alpha<span class="op">=</span><span class="fl">0.07</span>, label<span class="op">=</span><span class="st">"Unacceptable degradation zone (&lt; -δ)"</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="op">-</span>delta_pp, color<span class="op">=</span>COLORS[<span class="st">"fail"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.8</span>, label<span class="op">=</span><span class="ss">f"Non-inferiority margin (-δ = -</span><span class="sc">{</span>delta_pp<span class="sc">:.2f}</span><span class="ss"> pp)"</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="fl">0.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">":"</span>, linewidth<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"No effect (Δ = 0)"</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y, (label, est, half_w, col) <span class="kw">in</span> <span class="bu">zip</span>(y_pos, scenarios):</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    ax.errorbar(</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span>est,</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span>y,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>        xerr<span class="op">=</span>half_w,</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        fmt<span class="op">=</span><span class="st">"o"</span>,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        ecolor<span class="op">=</span>col,</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        elinewidth<span class="op">=</span><span class="fl">2.8</span>,</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>        capsize<span class="op">=</span><span class="dv">7</span>,</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        capthick<span class="op">=</span><span class="fl">2.0</span>,</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        markersize<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        zorder<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    ax.annotate(</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"[</span><span class="sc">{</span>est <span class="op">-</span> half_w<span class="sc">:+.2f}</span><span class="ss">, </span><span class="sc">{</span>est <span class="op">+</span> half_w<span class="sc">:+.2f}</span><span class="ss">] pp"</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>        xy<span class="op">=</span>(est, y),</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        xytext<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">11</span>),</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>        ha<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">8.4</span>,</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>        fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(y_pos)</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>ax.set_yticklabels([s[<span class="dv">0</span>] <span class="cf">for</span> s <span class="kw">in</span> scenarios], fontsize<span class="op">=</span><span class="fl">9.0</span>)</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Absolute Conversion Difference Δ = p_T − p_C (percentage points)"</span>)</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">1.55</span>, <span class="fl">1.15</span>)</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.6</span>, <span class="bu">len</span>(scenarios) <span class="op">-</span> <span class="fl">0.3</span>)</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Non-Inferiority Decision Zones Using Two-Sided </span><span class="sc">{</span>(<span class="dv">1</span> <span class="op">-</span> <span class="dv">2</span><span class="op">*</span>ALPHA_ONE_SIDED)<span class="op">*</span><span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">% CIs (One-Sided α = </span><span class="sc">{</span>ALPHA_ONE_SIDED<span class="sc">:.2f}</span><span class="ss">)"</span>,</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">12.0</span>,</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>    pad<span class="op">=</span><span class="dv">34</span>,</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>ax.legend(</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.3</span>,</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>sns.despine(ax<span class="op">=</span>ax)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="non_inferiority_testing_files/figure-html/cell-3-output-1.png" width="922" height="406" class="figure-img"></p>
+<figcaption>Four canonical decision outcomes comparing two-sided (1 - 2α) confidence intervals (equivalent to one-sided α non-inferiority lower bounds) against the non-inferiority margin -δ and zero effect.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="concrete-example-webpage-conversion-audit-revisited" class="level3">
+<h3 class="anchored" data-anchor-id="concrete-example-webpage-conversion-audit-revisited">Concrete Example: Webpage Conversion Audit Revisited</h3>
+<p>In <a href="../03_webpage_conversion_test/webpage_conversion_analysis.qmd"><code>03_webpage_conversion_test/</code></a>, <code>new_page</code> converted at 11.88% vs.&nbsp;12.04% for <code>old_page</code> (-1.31% relative, two-sided 95% CI [-3.26%, +0.64%]). Suppose engineering wanted to ship <code>new_page</code> anyway to retire legacy frontend code. Evaluating non-inferiority at one-sided <span class="math inline">\(\alpha =\)</span> 0.025 (matching the two-sided 95% CI):</p>
+<div id="bd5756fa" class="cell" data-execution_count="3">
+<div class="cell-output cell-output-display" data-execution_count="3">
+<style type="text/css">
+</style>
+
+<table id="T_4a0e5" class="table table-sm table-striped caption-top small">
+<thead>
+<tr class="header">
+<th id="T_4a0e5_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Business Margin (δ)</th>
+<th id="T_4a0e5_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Margin (pp)</th>
+<th id="T_4a0e5_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Observed Lift</th>
+<th id="T_4a0e5_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">95% Two-Sided CI Lower Bound</th>
+<th id="T_4a0e5_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">NI One-Sided p-Value</th>
+<th id="T_4a0e5_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_4a0e5_row0_col0" class="data row0 col0">Tight Guardrail (−2.0% relative)</td>
+<td id="T_4a0e5_row0_col1" class="data row0 col1">−0.241 pp</td>
+<td id="T_4a0e5_row0_col2" class="data row0 col2">-0.158 pp (-1.31%)</td>
+<td id="T_4a0e5_row0_col3" class="data row0 col3">-0.394 pp (-3.26%)</td>
+<td id="T_4a0e5_row0_col4" class="data row0 col4">0.2454</td>
+<td id="T_4a0e5_row0_col5" class="data row0 col5">Fail (Inconclusive)</td>
+</tr>
+<tr class="even">
+<td id="T_4a0e5_row1_col0" class="data row1 col0">Loose Guardrail (−4.0% relative)</td>
+<td id="T_4a0e5_row1_col1" class="data row1 col1">−0.482 pp</td>
+<td id="T_4a0e5_row1_col2" class="data row1 col2">-0.158 pp (-1.31%)</td>
+<td id="T_4a0e5_row1_col3" class="data row1 col3">-0.394 pp (-3.26%)</td>
+<td id="T_4a0e5_row1_col4" class="data row1 col4">0.0036</td>
+<td id="T_4a0e5_row1_col5" class="data row1 col5">Pass (Non-Inferior)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<hr>
+</section>
+</section>
+<section id="choosing-the-margin-delta-sizing-sensitivity-mc-calibration" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-the-margin-delta-sizing-sensitivity-mc-calibration">Choosing the Margin <span class="math inline">\(\delta\)</span>, Sizing Sensitivity &amp; MC Calibration</h2>
+<section id="setting-delta-in-business-terms" class="level3">
+<h3 class="anchored" data-anchor-id="setting-delta-in-business-terms">Setting <span class="math inline">\(\delta\)</span> in Business Terms</h3>
+<p>The non-inferiority margin <span class="math inline">\(\delta\)</span> is a <strong>business and risk-tolerance parameter</strong>, never a post-hoc statistical convenience:</p>
+<ol type="1">
+<li><strong>Economic break-even bound:</strong> For a cloud/infra migration saving $500k/year, <span class="math inline">\(\delta\)</span> must be strictly smaller than the conversion or revenue loss that would erase those savings.</li>
+<li><strong>Guardrail compounding (“biocreep”):</strong> Shipping five consecutive rewrites that each silently degrade conversion by <span class="math inline">\(-0.5\%\)</span> compounds to a <span class="math inline">\(-2.5\%\)</span> drop. Tight margins (<span class="math inline">\(\delta \le 0.5\%\text{–}2\%\)</span> relative on core revenue metrics) require correspondingly large sample sizes or variance reduction (CUPED).</li>
+<li><strong>True shift sensitivity:</strong> Unlike superiority testing where <span class="math inline">\(H_1\)</span> assumes a positive lift, real migrations often carry a tiny negative friction (<span class="math inline">\(\Delta_{\text{true}} = -0.2\delta\)</span>). Because required sample size scales as <span class="math inline">\(1 / (\Delta_{\text{true}} + \delta)^2\)</span>, even a <span class="math inline">\(-0.2\delta\)</span> true dip increases required sample size by <strong>1.56×</strong> (<code>+56%</code>)!</li>
+</ol>
+<div id="fd0e22a7" class="cell" data-execution_count="4">
+<details class="code-fold">
+<summary>Show non-inferiority sample-size sensitivity chart code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.4</span>, <span class="fl">4.5</span>))</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>rel_margins <span class="op">=</span> np.linspace(<span class="fl">0.015</span>, <span class="fl">0.08</span>, <span class="dv">60</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> shift_mult, label, col, ls <span class="kw">in</span> [</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    (<span class="op">-</span><span class="fl">0.2</span>, <span class="st">"Slight degradation (Δ_true = −0.2δ)"</span>, COLORS[<span class="st">"fail"</span>], <span class="st">"--"</span>),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    (<span class="fl">0.0</span>, <span class="st">"Neutral migration (Δ_true = 0)"</span>, COLORS[<span class="st">"control"</span>], <span class="st">"-"</span>),</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    (<span class="op">+</span><span class="fl">0.2</span>, <span class="st">"Slight improvement (Δ_true = +0.2δ)"</span>, COLORS[<span class="st">"pass"</span>], <span class="st">"-."</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    ns <span class="op">=</span> [</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        non_inferiority_sample_size(</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>            P0, P0 <span class="op">*</span> m, true_diff<span class="op">=</span>shift_mult <span class="op">*</span> P0 <span class="op">*</span> m, alpha<span class="op">=</span>ALPHA_ONE_SIDED, power<span class="op">=</span>TARGET_POWER</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="op">/</span> <span class="fl">1e3</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> m <span class="kw">in</span> rel_margins</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    ax.plot(rel_margins <span class="op">*</span> <span class="dv">100</span>, ns, color<span class="op">=</span>col, linestyle<span class="op">=</span>ls, linewidth<span class="op">=</span><span class="fl">2.3</span>, label<span class="op">=</span>label)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>ax.axvline(</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    MARGIN_REL <span class="op">*</span> <span class="dv">100</span>,</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"bound"</span>],</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">":"</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.5</span>,</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Reference margin (</span><span class="sc">{</span>MARGIN_REL<span class="op">*</span><span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">% rel → </span><span class="sc">{</span>n_req_ni<span class="op">/</span><span class="fl">1e3</span><span class="sc">:.1f}</span><span class="ss">k/arm at Δ=0)"</span>,</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Non-Inferiority Sample Size Scales as 1 / (Δ_true + δ)² (p0 = </span><span class="sc">{</span>P0<span class="op">*</span><span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%, 80% Power, α = </span><span class="sc">{</span>ALPHA_ONE_SIDED<span class="sc">:.2f}</span><span class="ss">)"</span>,</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">11.8</span>,</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    pad<span class="op">=</span><span class="dv">10</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Relative Non-Inferiority Margin δ (</span><span class="sc">% o</span><span class="st">f Baseline)"</span>)</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Required Sample Size per Arm (Thousands)"</span>)</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(rel_margins.<span class="bu">min</span>() <span class="op">*</span> <span class="dv">100</span>, rel_margins.<span class="bu">max</span>() <span class="op">*</span> <span class="dv">100</span>)</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>, frameon<span class="op">=</span><span class="va">True</span>, fontsize<span class="op">=</span><span class="fl">8.6</span>)</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>sns.despine(ax<span class="op">=</span>ax)</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="non_inferiority_testing_files/figure-html/cell-5-output-1.png" width="887" height="415" class="figure-img"></p>
+<figcaption>Required sample size per arm (80% power, one-sided α = 0.05, baseline p0 = 12%) as a function of relative non-inferiority margin δ across three assumed true migration effects.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="trial-monte-carlo-boundary-power-calibration" class="level3">
+<h3 class="anchored" data-anchor-id="trial-monte-carlo-boundary-power-calibration">50,000-Trial Monte Carlo Boundary &amp; Power Calibration</h3>
+<p>We verify finite-sample calibration of <code>non_inferiority_z_test</code> at <span class="math inline">\(N =\)</span> 36,271 users/arm (<span class="math inline">\(\delta =\)</span> 0.60 pp, one-sided <span class="math inline">\(\alpha =\)</span> 0.05) across 50,000 vectorized binomial trials:</p>
+<div id="8b52baf0" class="cell" data-execution_count="5">
+<div class="cell-output cell-output-display" data-execution_count="5">
+<style type="text/css">
+</style>
+
+<table id="T_b5647" class="table table-sm table-striped caption-top small">
+<thead>
+<tr class="header">
+<th id="T_b5647_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Calibration Regime</th>
+<th id="T_b5647_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Simulated Reject Rate</th>
+<th id="T_b5647_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">95% Monte Carlo CI</th>
+<th id="T_b5647_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Asymptotic (Normal)</th>
+<th id="T_b5647_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">One-Sided Lower Bound Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_b5647_row0_col0" class="data row0 col0">H0 Boundary: Δ = −δ (−0.60 pp)</td>
+<td id="T_b5647_row0_col1" class="data row0 col1">5.14%</td>
+<td id="T_b5647_row0_col2" class="data row0 col2">[4.95%, 5.33%]</td>
+<td id="T_b5647_row0_col3" class="data row0 col3">5.00%</td>
+<td id="T_b5647_row0_col4" class="data row0 col4">94.86%</td>
+</tr>
+<tr class="even">
+<td id="T_b5647_row1_col0" class="data row1 col0">H1 Neutral Migration: Δ = 0.00 pp</td>
+<td id="T_b5647_row1_col1" class="data row1 col1">79.95%</td>
+<td id="T_b5647_row1_col2" class="data row1 col2">[79.60%, 80.30%]</td>
+<td id="T_b5647_row1_col3" class="data row1 col3">80.00%</td>
+<td id="T_b5647_row1_col4" class="data row1 col4">95.07%</td>
+</tr>
+<tr class="odd">
+<td id="T_b5647_row2_col0" class="data row2 col0">H1 Slight Degradation: Δ = −0.2δ (−0.12 pp)</td>
+<td id="T_b5647_row2_col1" class="data row2 col1">63.40%</td>
+<td id="T_b5647_row2_col2" class="data row2 col2">[62.98%, 63.82%]</td>
+<td id="T_b5647_row2_col3" class="data row2 col3">63.63%</td>
+<td id="T_b5647_row2_col4" class="data row2 col4">94.95%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<hr>
+</section>
+</section>
+<section id="sequential-non-inferiority-guardrail-monitoring" class="level2">
+<h2 class="anchored" data-anchor-id="sequential-non-inferiority-guardrail-monitoring">Sequential Non-Inferiority &amp; Guardrail Monitoring</h2>
+<p>Peeking hurts non-inferiority guardrails just as severely as superiority tests—except the error is <strong>falsely declaring a harmful migration safe to ship</strong>. Evaluating 50,000 sequential runs across 5 checkpoints (<span class="math inline">\(t \in \{0.2, 0.4, 0.6, 0.8, 1.0\}\)</span>, <span class="math inline">\(N =\)</span> 36,271/arm):</p>
+<div id="205ce674" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display" data-execution_count="6">
+<style type="text/css">
+</style>
+
+<table id="T_9f0ed" class="table table-sm table-striped caption-top small">
+<thead>
+<tr class="header">
+<th id="T_9f0ed_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Monitoring Rule</th>
+<th id="T_9f0ed_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">H0 Boundary False-Clearance (Δ = −δ)</th>
+<th id="T_9f0ed_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">H1 Power (Neutral Δ = 0)</th>
+<th id="T_9f0ed_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">H1 Expected Sample Size (ASN)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_9f0ed_row0_col0" class="data row0 col0">Naive Peeking (One-Sided z_NI &gt; 1.64 at 5 Looks)</td>
+<td id="T_9f0ed_row0_col1" class="data row0 col1">13.31% [13.01%, 13.60%]</td>
+<td id="T_9f0ed_row0_col2" class="data row0 col2">— (uncalibrated)</td>
+<td id="T_9f0ed_row0_col3" class="data row0 col3">—</td>
+</tr>
+<tr class="even">
+<td id="T_9f0ed_row1_col0" class="data row1 col0">One-Sided O'Brien–Fleming (c_k = 1.75 / √t_k)</td>
+<td id="T_9f0ed_row1_col1" class="data row1 col1">5.12% [4.93%, 5.31%]</td>
+<td id="T_9f0ed_row1_col2" class="data row1 col2">78.7%</td>
+<td id="T_9f0ed_row1_col3" class="data row1 col3">77.6% of max N</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<ul>
+<li><strong>Asymmetric platform guardrails:</strong> In production, teams often pair a <strong>strict one-sided O’Brien–Fleming boundary</strong> for clearing non-inferiority (preventing premature launches on noisy early data) with an <strong>aggressive early-harm boundary</strong> (e.g., Pocock or always-valid mSPRT on the lower tail) to roll back severe latency or crash regressions immediately.</li>
+<li><strong>Zero-padding rule for switching:</strong> Never switch post-hoc from a failed superiority test to a non-inferiority claim unless the margin <span class="math inline">\(\delta\)</span> was pre-registered before unblinding.</li>
+</ul>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

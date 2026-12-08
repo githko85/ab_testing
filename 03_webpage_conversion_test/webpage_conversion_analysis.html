@@ -172,9 +172,9 @@ window.Quarto = {
 <li><strong>No conversion lift detected:</strong> Across 290,584 cleaned unique users (22.0 days), <code>new_page</code> converted at <strong>11.88%</strong> versus <strong>12.04%</strong> for <code>old_page</code>—an observed difference of <strong>-0.158 pp</strong> (<strong>-1.31% relative</strong>; two-sided <span class="math inline">\(z =\)</span> -1.311, <span class="math inline">\(p =\)</span> 0.1899). Both the absolute 95% CI (<strong>[-0.394, +0.078] pp</strong>) and the Delta-method relative 95% CI (<strong>[-3.26%, +0.64%]</strong>) comfortably span zero.</li>
 <li><strong>Robust to contamination-exclusion sensitivity:</strong> Excluding all 3,893 users who ever logged a misaligned record yields virtually identical inference (-1.20% relative, 95% CI [-3.17%, +0.76%], <span class="math inline">\(p =\)</span> 0.2320).</li>
 <li><strong>Randomization passed SRM, but telemetry has a persistent bug:</strong> Cleaned assignment splits show no Sample Ratio Mismatch (<span class="math inline">\(\chi^2 =\)</span> 0.0045, <span class="math inline">\(p =\)</span> 0.9468), yet 1.32% of raw logs (3,893 rows) mismatched <code>group</code> and <code>landing_page</code> every single day of the run and require an upstream engineering fix.</li>
-<li><strong>The <code>+0.35%</code> relative target was severely underpowered:</strong> Detecting a +0.35% relative lift (+0.042 pp over a 12% baseline) at 80% power requires <strong>18.82M total users</strong> (~3.9 years at 13,208 users/day). This sample achieved only <strong>6.4%</strong> asymptotic power (6.4% in 50,000 Monte Carlo trials), whereas 80% power is reached at <strong>+2.83% relative</strong> (+0.340 pp).</li>
+<li><strong>The +0.35% relative target was severely underpowered:</strong> Detecting a +0.35% relative lift (+0.042 pp over a 12% baseline) at 80% power requires <strong>18.82M total users</strong> (~3.9 years at 13,208 users/day). This sample achieved only <strong>6.4%</strong> asymptotic power (6.4% in 50,000 Monte Carlo trials), whereas 80% power is reached at <strong>+2.83% relative</strong> (+0.340 pp).</li>
 </ul>
-<div id="df708439" class="cell" data-execution_count="2">
+<div id="9e430111" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">3.3</span>))</span>
@@ -284,7 +284,7 @@ window.Quarto = {
 <section id="experiment-design-metric-specification-unit-of-diversion" class="level2">
 <h2 class="anchored" data-anchor-id="experiment-design-metric-specification-unit-of-diversion">1. Experiment Design: Metric Specification &amp; Unit of Diversion</h2>
 <p>Before auditing raw logs or running hypothesis tests, we specify <strong>what is being measured</strong>, <strong>what counts as practically meaningful</strong>, and <strong>how traffic is randomized</strong>.</p>
-<div id="591de810" class="cell" data-execution_count="3">
+<div id="346a6e39" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>spec_table <span class="op">=</span> pd.DataFrame(</span>
@@ -326,45 +326,45 @@ window.Quarto = {
 <style type="text/css">
 </style>
 
-<table id="T_16a83" class="table table-sm table-striped caption-top small">
+<table id="T_6aaf4" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_16a83_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Design Dimension</th>
-<th id="T_16a83_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Specification</th>
+<th id="T_6aaf4_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Design Dimension</th>
+<th id="T_6aaf4_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Specification</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_16a83_row0_col0" class="data row0 col0">Experiment Arms &amp; Allocation</td>
-<td id="T_16a83_row0_col1" class="data row0 col1">control (old_page) vs. treatment (new_page); planned 50/50 split</td>
+<td id="T_6aaf4_row0_col0" class="data row0 col0">Experiment Arms &amp; Allocation</td>
+<td id="T_6aaf4_row0_col1" class="data row0 col1">control (old_page) vs. treatment (new_page); planned 50/50 split</td>
 </tr>
 <tr class="even">
-<td id="T_16a83_row1_col0" class="data row1 col0">Primary Evaluation Metric</td>
-<td id="T_16a83_row1_col1" class="data row1 col1">User-level conversion probability p_hat = sum(Y_i) / N, with binary Y_i in {0, 1} (converted)</td>
+<td id="T_6aaf4_row1_col0" class="data row1 col0">Primary Evaluation Metric</td>
+<td id="T_6aaf4_row1_col1" class="data row1 col1">User-level conversion probability p_hat = sum(Y_i) / N, with binary Y_i in {0, 1} (converted)</td>
 </tr>
 <tr class="odd">
-<td id="T_16a83_row2_col0" class="data row2 col0">Effect-Size Parameterizations</td>
-<td id="T_16a83_row2_col1" class="data row2 col1">Absolute lift (p_T - p_C in pp, unpooled Wald CI) &amp; relative lift (p_T / p_C - 1 in %, Delta-method CI)</td>
+<td id="T_6aaf4_row2_col0" class="data row2 col0">Effect-Size Parameterizations</td>
+<td id="T_6aaf4_row2_col1" class="data row2 col1">Absolute lift (p_T - p_C in pp, unpooled Wald CI) &amp; relative lift (p_T / p_C - 1 in %, Delta-method CI)</td>
 </tr>
 <tr class="even">
-<td id="T_16a83_row3_col0" class="data row3 col0">Decision &amp; Practical Significance Thresholds</td>
-<td id="T_16a83_row3_col1" class="data row3 col1">Two-sided alpha = 0.05, target power = 80%, d_min = +0.35% rel (+0.042 pp over 12% baseline)</td>
+<td id="T_6aaf4_row3_col0" class="data row3 col0">Decision &amp; Practical Significance Thresholds</td>
+<td id="T_6aaf4_row3_col1" class="data row3 col1">Two-sided alpha = 0.05, target power = 80%, d_min = +0.35% rel (+0.042 pp over 12% baseline)</td>
 </tr>
 <tr class="odd">
-<td id="T_16a83_row4_col0" class="data row4 col0">Invariant (Sanity-Check) Metrics</td>
-<td id="T_16a83_row4_col1" class="data row4 col1">Unique user_id 50/50 split (SRM chi-square at alpha = 0.001); 100% (group, landing_page) routing alignment; daily volume stability</td>
+<td id="T_6aaf4_row4_col0" class="data row4 col0">Invariant (Sanity-Check) Metrics</td>
+<td id="T_6aaf4_row4_col1" class="data row4 col1">Unique user_id 50/50 split (SRM chi-square at alpha = 0.001); 100% (group, landing_page) routing alignment; daily volume stability</td>
 </tr>
 <tr class="even">
-<td id="T_16a83_row5_col0" class="data row5 col0">Unit of Diversion</td>
-<td id="T_16a83_row5_col1" class="data row5 col1">user_id (user-level randomization for cross-session UX consistency)</td>
+<td id="T_6aaf4_row5_col0" class="data row5 col0">Unit of Diversion</td>
+<td id="T_6aaf4_row5_col1" class="data row5 col1">user_id (user-level randomization for cross-session UX consistency)</td>
 </tr>
 <tr class="odd">
-<td id="T_16a83_row6_col0" class="data row6 col0">Unit of Analysis</td>
-<td id="T_16a83_row6_col1" class="data row6 col1">Unique user_id post-deduplication (1 row = 1 user; 290,584 unique users from 294,478 raw rows)</td>
+<td id="T_6aaf4_row6_col0" class="data row6 col0">Unit of Analysis</td>
+<td id="T_6aaf4_row6_col1" class="data row6 col1">Unique user_id post-deduplication (1 row = 1 user; 290,584 unique users from 294,478 raw rows)</td>
 </tr>
 <tr class="even">
-<td id="T_16a83_row7_col0" class="data row7 col0">Observed Telemetry Schema &amp; Window</td>
-<td id="T_16a83_row7_col1" class="data row7 col1">5 columns (user_id, timestamp, group, landing_page, converted); 22.00 elapsed days across 23 calendar dates</td>
+<td id="T_6aaf4_row7_col0" class="data row7 col0">Observed Telemetry Schema &amp; Window</td>
+<td id="T_6aaf4_row7_col1" class="data row7 col1">5 columns (user_id, timestamp, group, landing_page, converted); 22.00 elapsed days across 23 calendar dates</td>
 </tr>
 </tbody>
 </table>
@@ -392,7 +392,7 @@ window.Quarto = {
 <section id="experiment-integrity-randomization-audit-srm" class="level2">
 <h2 class="anchored" data-anchor-id="experiment-integrity-randomization-audit-srm">2. Experiment Integrity &amp; Randomization Audit (SRM)</h2>
 <p>Before evaluating conversion outcomes, we audit schema completeness, <code>(group, landing_page)</code> alignment, duplicate <code>user_id</code> patterns, and assignment balance via <code>ab_testing.integrity</code>.</p>
-<div id="15046f38" class="cell" data-execution_count="4">
+<div id="13780cd4" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>aligned_dup_label <span class="op">=</span> (</span>
@@ -439,57 +439,57 @@ window.Quarto = {
 <style type="text/css">
 </style>
 
-<table id="T_8ad42" class="table table-sm table-striped caption-top small">
+<table id="T_78a7f" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_8ad42_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Integrity Dimension</th>
-<th id="T_8ad42_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Observed Value</th>
+<th id="T_78a7f_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Integrity Dimension</th>
+<th id="T_78a7f_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Observed Value</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_8ad42_row0_col0" class="data row0 col0">Raw exported rows</td>
-<td id="T_8ad42_row0_col1" class="data row0 col1">294,478</td>
+<td id="T_78a7f_row0_col0" class="data row0 col0">Raw exported rows</td>
+<td id="T_78a7f_row0_col1" class="data row0 col1">294,478</td>
 </tr>
 <tr class="even">
-<td id="T_8ad42_row1_col0" class="data row1 col0">Unique user_id count</td>
-<td id="T_8ad42_row1_col1" class="data row1 col1">290,584</td>
+<td id="T_78a7f_row1_col0" class="data row1 col0">Unique user_id count</td>
+<td id="T_78a7f_row1_col1" class="data row1 col1">290,584</td>
 </tr>
 <tr class="odd">
-<td id="T_8ad42_row2_col0" class="data row2 col0">Missing cells / exact duplicate rows / invalid domain values</td>
-<td id="T_8ad42_row2_col1" class="data row2 col1">0 / 0 / 0</td>
+<td id="T_78a7f_row2_col0" class="data row2 col0">Missing cells / exact duplicate rows / invalid domain values</td>
+<td id="T_78a7f_row2_col1" class="data row2 col1">0 / 0 / 0</td>
 </tr>
 <tr class="even">
-<td id="T_8ad42_row3_col0" class="data row3 col0">Misaligned rows (total | control+new_page / treatment+old_page)</td>
-<td id="T_8ad42_row3_col1" class="data row3 col1">3,893 (1.32% | 1,928 / 1,965)</td>
+<td id="T_78a7f_row3_col0" class="data row3 col0">Misaligned rows (total | control+new_page / treatment+old_page)</td>
+<td id="T_78a7f_row3_col1" class="data row3 col1">3,893 (1.32% | 1,928 / 1,965)</td>
 </tr>
 <tr class="odd">
-<td id="T_8ad42_row4_col0" class="data row4 col0">Contaminated users (users with &gt;= 1 misaligned row)</td>
-<td id="T_8ad42_row4_col1" class="data row4 col1">3,893</td>
+<td id="T_78a7f_row4_col0" class="data row4 col0">Contaminated users (users with &gt;= 1 misaligned row)</td>
+<td id="T_78a7f_row4_col1" class="data row4 col1">3,893</td>
 </tr>
 <tr class="even">
-<td id="T_8ad42_row5_col0" class="data row5 col0">- Same group, exposed to both pages</td>
-<td id="T_8ad42_row5_col1" class="data row5 col1">1,998</td>
+<td id="T_78a7f_row5_col0" class="data row5 col0">- Same group, exposed to both pages</td>
+<td id="T_78a7f_row5_col1" class="data row5 col1">1,998</td>
 </tr>
 <tr class="odd">
-<td id="T_8ad42_row6_col0" class="data row6 col0">- Switched group, saw same page</td>
-<td id="T_8ad42_row6_col1" class="data row6 col1">1,895</td>
+<td id="T_78a7f_row6_col0" class="data row6 col0">- Switched group, saw same page</td>
+<td id="T_78a7f_row6_col1" class="data row6 col1">1,895</td>
 </tr>
 <tr class="even">
-<td id="T_8ad42_row7_col0" class="data row7 col0">- Misaligned visit logged before vs. after aligned visit</td>
-<td id="T_8ad42_row7_col1" class="data row7 col1">1,949 before / 1,944 after</td>
+<td id="T_78a7f_row7_col0" class="data row7 col0">- Misaligned visit logged before vs. after aligned visit</td>
+<td id="T_78a7f_row7_col1" class="data row7 col1">1,949 before / 1,944 after</td>
 </tr>
 <tr class="odd">
-<td id="T_8ad42_row8_col0" class="data row8 col0">- Contaminated users with conflicting conversion outcomes</td>
-<td id="T_8ad42_row8_col1" class="data row8 col1">864</td>
+<td id="T_78a7f_row8_col0" class="data row8 col0">- Contaminated users with conflicting conversion outcomes</td>
+<td id="T_78a7f_row8_col1" class="data row8 col1">864</td>
 </tr>
 <tr class="even">
-<td id="T_8ad42_row9_col0" class="data row9 col0">Aligned-only repeat users (both rows valid)</td>
-<td id="T_8ad42_row9_col1" class="data row9 col1">1 (user_id=773192)</td>
+<td id="T_78a7f_row9_col0" class="data row9 col0">Aligned-only repeat users (both rows valid)</td>
+<td id="T_78a7f_row9_col1" class="data row9 col1">1 (user_id=773192)</td>
 </tr>
 <tr class="odd">
-<td id="T_8ad42_row10_col0" class="data row10 col0">Elapsed experiment window</td>
-<td id="T_8ad42_row10_col1" class="data row10 col1">22.00 days (2017-01-02 13:42 to 2017-01-24 13:41)</td>
+<td id="T_78a7f_row10_col0" class="data row10 col0">Elapsed experiment window</td>
+<td id="T_78a7f_row10_col1" class="data row10 col1">22.00 days (2017-01-02 13:42 to 2017-01-24 13:41)</td>
 </tr>
 </tbody>
 </table>
@@ -500,7 +500,7 @@ window.Quarto = {
 <li><strong>Primary Policy (<code>drop_misaligned_first_visit</code>):</strong> Remove misaligned rows first so corrupted logs cannot win chronological deduplication, then retain each user’s earliest valid visit (290,584 unique users retained; 98.68% of raw rows). Preserves full-sample ITT coverage, at the cost of retaining users whose first logged visit was misaligned.</li>
 <li><strong>Strict Sensitivity Policy (<code>exclude_contaminated_users</code>):</strong> Exclude all 3,893 users who ever experienced a misaligned event (dual-exposed or group-switched units), then keep the earliest visit for aligned repeat users (286,691 unique users retained; 97.36% of raw rows). Eliminates carryover exposure completely, at the cost of post-assignment filtering.</li>
 </ol>
-<div id="9af1a231" class="cell" data-execution_count="5">
+<div id="2cf42c01" class="cell" data-execution_count="5">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">10.5</span>, <span class="fl">6.8</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
@@ -594,7 +594,7 @@ window.Quarto = {
 <section id="sample-ratio-mismatch-srm-diagnostics" class="level3">
 <h3 class="anchored" data-anchor-id="sample-ratio-mismatch-srm-diagnostics">Sample Ratio Mismatch (SRM) Diagnostics</h3>
 <p>Both cleaning policies maintain a balanced 50/50 split with no statistical evidence of Sample Ratio Mismatch (using a standard SRM alert threshold of <span class="math inline">\(p &lt;\)</span> 0.001):</p>
-<div id="8c03fdf4" class="cell" data-execution_count="6">
+<div id="60a34f1a" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>srm_df <span class="op">=</span> pd.DataFrame(</span>
@@ -626,226 +626,310 @@ window.Quarto = {
 <style type="text/css">
 </style>
 
-<table id="T_2b8da" class="table table-sm table-striped caption-top small">
+<table id="T_d4edf" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_2b8da_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Cleaning Policy</th>
-<th id="T_2b8da_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Control Users</th>
-<th id="T_2b8da_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Treatment Users</th>
-<th id="T_2b8da_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Treatment Share</th>
-<th id="T_2b8da_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Chi-Square (df=1)</th>
-<th id="T_2b8da_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">SRM p-Value</th>
-<th id="T_2b8da_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">Status</th>
+<th id="T_d4edf_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Cleaning Policy</th>
+<th id="T_d4edf_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Control Users</th>
+<th id="T_d4edf_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Treatment Users</th>
+<th id="T_d4edf_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Treatment Share</th>
+<th id="T_d4edf_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Chi-Square (df=1)</th>
+<th id="T_d4edf_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">SRM p-Value</th>
+<th id="T_d4edf_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">Status</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_2b8da_row0_col0" class="data row0 col0">Primary (drop misaligned, first visit)</td>
-<td id="T_2b8da_row0_col1" class="data row0 col1">145,274</td>
-<td id="T_2b8da_row0_col2" class="data row0 col2">145,310</td>
-<td id="T_2b8da_row0_col3" class="data row0 col3">50.0062%</td>
-<td id="T_2b8da_row0_col4" class="data row0 col4">0.0045</td>
-<td id="T_2b8da_row0_col5" class="data row0 col5">0.9468</td>
-<td id="T_2b8da_row0_col6" class="data row0 col6">Pass</td>
+<td id="T_d4edf_row0_col0" class="data row0 col0">Primary (drop misaligned, first visit)</td>
+<td id="T_d4edf_row0_col1" class="data row0 col1">145,274</td>
+<td id="T_d4edf_row0_col2" class="data row0 col2">145,310</td>
+<td id="T_d4edf_row0_col3" class="data row0 col3">50.0062%</td>
+<td id="T_d4edf_row0_col4" class="data row0 col4">0.0045</td>
+<td id="T_d4edf_row0_col5" class="data row0 col5">0.9468</td>
+<td id="T_d4edf_row0_col6" class="data row0 col6">Pass</td>
 </tr>
 <tr class="even">
-<td id="T_2b8da_row1_col0" class="data row1 col0">Strict Sensitivity (exclude contaminated users)</td>
-<td id="T_2b8da_row1_col1" class="data row1 col1">143,293</td>
-<td id="T_2b8da_row1_col2" class="data row1 col2">143,398</td>
-<td id="T_2b8da_row1_col3" class="data row1 col3">50.0183%</td>
-<td id="T_2b8da_row1_col4" class="data row1 col4">0.0385</td>
-<td id="T_2b8da_row1_col5" class="data row1 col5">0.8445</td>
-<td id="T_2b8da_row1_col6" class="data row1 col6">Pass</td>
+<td id="T_d4edf_row1_col0" class="data row1 col0">Strict Sensitivity (exclude contaminated users)</td>
+<td id="T_d4edf_row1_col1" class="data row1 col1">143,293</td>
+<td id="T_d4edf_row1_col2" class="data row1 col2">143,398</td>
+<td id="T_d4edf_row1_col3" class="data row1 col3">50.0183%</td>
+<td id="T_d4edf_row1_col4" class="data row1 col4">0.0385</td>
+<td id="T_d4edf_row1_col5" class="data row1 col5">0.8445</td>
+<td id="T_d4edf_row1_col6" class="data row1 col6">Pass</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
+<section id="daily-srm-benjaminihochberg-fdr-temporal-stability" class="level4">
+<h4 class="anchored" data-anchor-id="daily-srm-benjaminihochberg-fdr-temporal-stability">Daily SRM (Benjamini–Hochberg FDR) &amp; Temporal Stability</h4>
+<p>Aggregate SRM can mask opposing day-level traffic imbalances. Testing every calendar day (23 days, including 1 partial boundary days) with <strong>Benjamini–Hochberg FDR control</strong> at <span class="math inline">\(q &lt;\)</span> 0.001 confirms <strong>zero daily SRM alerts</strong> (0 alerts; minimum raw daily <span class="math inline">\(p =\)</span> 0.1014, minimum BH-adjusted <span class="math inline">\(q =\)</span> 0.9653), and daily conversion differences fluctuate stably around zero without novelty decay:</p>
+<div id="1f753391" class="cell" data-execution_count="7">
+<details class="code-fold">
+<summary>Show daily SRM and temporal conversion stability chart code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">6.2</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>full_mask <span class="op">=</span> <span class="op">~</span>daily_srm[<span class="st">"is_partial_day"</span>]</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>part_mask <span class="op">=</span> daily_srm[<span class="st">"is_partial_day"</span>]</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ax1.axhline(<span class="fl">50.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"Expected 50.0</span><span class="sc">% s</span><span class="st">plit"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax1.plot(daily_srm[<span class="st">"date"</span>], daily_srm[<span class="st">"treatment_share_pct"</span>], color<span class="op">=</span>COLORS[<span class="st">"control"</span>], lw<span class="op">=</span><span class="fl">1.8</span>, alpha<span class="op">=</span><span class="fl">0.85</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ax1.scatter(</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    daily_srm.loc[full_mask, <span class="st">"date"</span>],</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    daily_srm.loc[full_mask, <span class="st">"treatment_share_pct"</span>],</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"control"</span>],</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    s<span class="op">=</span><span class="dv">42</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    zorder<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="st">"Full day (BH-FDR SRM pass)"</span>,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>ax1.scatter(</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    daily_srm.loc[part_mask, <span class="st">"date"</span>],</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    daily_srm.loc[part_mask, <span class="st">"treatment_share_pct"</span>],</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    facecolors<span class="op">=</span><span class="st">"white"</span>,</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    edgecolors<span class="op">=</span>COLORS[<span class="st">"treatment"</span>],</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    s<span class="op">=</span><span class="dv">54</span>,</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    linewidths<span class="op">=</span><span class="fl">1.8</span>,</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    zorder<span class="op">=</span><span class="dv">5</span>,</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="st">"Partial boundary day (&lt;50% median volume)"</span>,</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Treatment Share (%)"</span>)</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>ax1.set_ylim(<span class="fl">47.5</span>, <span class="fl">52.5</span>)</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>ax1.set_title(</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Daily SRM &amp; Conversion Stability (</span><span class="sc">{</span>n_srm_alerts_bh<span class="sc">}</span><span class="ss"> BH-FDR Alerts; Min Daily q = </span><span class="sc">{</span>min_daily_srm_q<span class="sc">:.3f}</span><span class="ss">)"</span>,</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">12.0</span>,</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    pad<span class="op">=</span><span class="dv">28</span>,</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>ax1.legend(loc<span class="op">=</span><span class="st">"lower center"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>), ncol<span class="op">=</span><span class="dv">3</span>, frameon<span class="op">=</span><span class="va">False</span>, fontsize<span class="op">=</span><span class="fl">8.4</span>)</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>sns.despine(ax<span class="op">=</span>ax1)</span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>z_95 <span class="op">=</span> res_primary.z_crit</span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>ax2.axhline(<span class="fl">0.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"No difference (0.0 pp)"</span>)</span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>ax2.axhline(</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>    res_primary.diff_abs <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"treatment"</span>],</span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.5</span>,</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Pooled lift (</span><span class="sc">{</span>res_primary<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp)"</span>,</span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>ax2.errorbar(</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>    daily_srm[<span class="st">"date"</span>],</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>    daily_srm[<span class="st">"diff_abs"</span>] <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>    yerr<span class="op">=</span>z_95 <span class="op">*</span> daily_srm[<span class="st">"se_diff"</span>] <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>    fmt<span class="op">=</span><span class="st">"o"</span>,</span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>    ecolor<span class="op">=</span>COLORS[<span class="st">"muted"</span>],</span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>    elinewidth<span class="op">=</span><span class="fl">1.4</span>,</span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>    capsize<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>    markersize<span class="op">=</span><span class="fl">5.5</span>,</span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>    zorder<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="st">"Daily lift (±95% Wald CI)"</span>,</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"Daily Lift (pp)"</span>)</span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"Calendar Date (UTC)"</span>)</span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>ax2.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">"%b </span><span class="sc">%d</span><span class="st">"</span>))</span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>ax2.set_ylim(<span class="op">-</span><span class="fl">2.6</span>, <span class="fl">3.0</span>)</span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>ax2.legend(loc<span class="op">=</span><span class="st">"upper right"</span>, frameon<span class="op">=</span><span class="va">True</span>, fontsize<span class="op">=</span><span class="fl">8.4</span>)</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a>sns.despine(ax<span class="op">=</span>ax2)</span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="webpage_conversion_analysis_files/figure-html/cell-8-output-1.png" width="962" height="579" class="figure-img"></p>
+<figcaption>Top: Daily cleaned treatment share and Benjamini–Hochberg FDR SRM status across all 23 calendar days (shaded markers indicate partial boundary days). Bottom: Daily absolute conversion difference (new_page − old_page) with ±95% Wald CIs showing no directional trend or novelty effect.</figcaption>
+</figure>
+</div>
+</div>
+</div>
 <hr>
+</section>
 </section>
 </section>
 <section id="power-mde-sizing-monte-carlo-calibration" class="level2">
 <h2 class="anchored" data-anchor-id="power-mde-sizing-monte-carlo-calibration">3. Power, MDE Sizing &amp; Monte Carlo Calibration</h2>
 <p>Pre-experiment design inputs specify a 12.00% historical baseline conversion rate (<span class="math inline">\(p_0\)</span>) and a +0.35% target relative lift—equivalent to only +0.042 percentage points (4.2 incremental conversions per 10,000 visitors). Because required sample size scales as <span class="math inline">\(1/\Delta^2\)</span>, evaluating this target at ~145,292 users per arm is severely underpowered.</p>
 <p>To verify both the <strong>asymptotic (Normal)</strong> power curve and the <strong>Delta-method relative-lift 95% CI coverage</strong> under finite-sample binomial counts, we run 50,000 vectorized Monte Carlo trials at <span class="math inline">\(H_0\)</span> (<code>0.00%</code> lift) and two <span class="math inline">\(H_1\)</span> regimes (+0.35% relative target and the 80%-power MDE of +2.83% relative):</p>
-<div id="faa1c1b4" class="cell" data-execution_count="7">
+<div id="033e588b" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>calibration_df <span class="op">=</span> pd.DataFrame(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Simulation Regime"</span>: [</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">"H0: No Effect (0.00</span><span class="sc">% r</span><span class="st">el)"</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"H1: Target Lift (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel / +</span><span class="sc">{</span>MDE_TARGET_ABS <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"H1: 80%-Power MDE (+</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel / +</span><span class="sc">{</span>mde_80_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Asymptotic (Normal) Rate"</span>: [</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h0<span class="sc">.</span>asymptotic_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>asymptotic_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>asymptotic_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"MC Empirical Rate (</span><span class="sc">{</span>N_SIMS<span class="sc">:,}</span><span class="ss"> trials)"</span>: [</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h0<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"95% MC CI (Reject Rate)"</span>: [</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>mc_h0<span class="sc">.</span>reject_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h0<span class="sc">.</span>reject_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>reject_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>reject_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>reject_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>reject_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Delta-Method 95% CI Coverage (95% MC CI)"</span>: [</span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h0<span class="sc">.</span>delta_ci_coverage <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% [</span><span class="sc">{</span>mc_h0<span class="sc">.</span>coverage_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h0<span class="sc">.</span>coverage_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>delta_ci_coverage <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% [</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>coverage_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>coverage_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>delta_ci_coverage <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% [</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>coverage_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>coverage_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>style_table(calibration_df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>calibration_df <span class="op">=</span> pd.DataFrame(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Simulation Regime"</span>: [</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">"H0: No Effect (0.00</span><span class="sc">% r</span><span class="st">el)"</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"H1: Target Lift (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel / +</span><span class="sc">{</span>MDE_TARGET_ABS <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"H1: 80%-Power MDE (+</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel / +</span><span class="sc">{</span>mde_80_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Asymptotic (Normal) Rate"</span>: [</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h0<span class="sc">.</span>asymptotic_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>asymptotic_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>asymptotic_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"MC Empirical Rate (</span><span class="sc">{</span>N_SIMS<span class="sc">:,}</span><span class="ss"> trials)"</span>: [</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h0<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"95% MC CI (Reject Rate)"</span>: [</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>mc_h0<span class="sc">.</span>reject_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h0<span class="sc">.</span>reject_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>reject_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>reject_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>reject_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>reject_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Delta-Method 95% CI Coverage (95% MC CI)"</span>: [</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h0<span class="sc">.</span>delta_ci_coverage <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% [</span><span class="sc">{</span>mc_h0<span class="sc">.</span>coverage_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h0<span class="sc">.</span>coverage_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>delta_ci_coverage <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% [</span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>coverage_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>coverage_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>delta_ci_coverage <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% [</span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>coverage_ci_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%, </span><span class="sc">{</span>mc_h1_mde80<span class="sc">.</span>coverage_ci_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>style_table(calibration_df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="7">
+<div class="cell-output cell-output-display" data-execution_count="8">
 <style type="text/css">
 </style>
 
-<table id="T_b5a09" class="table table-sm table-striped caption-top small">
+<table id="T_c7563" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_b5a09_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Simulation Regime</th>
-<th id="T_b5a09_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Asymptotic (Normal) Rate</th>
-<th id="T_b5a09_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">MC Empirical Rate (50,000 trials)</th>
-<th id="T_b5a09_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">95% MC CI (Reject Rate)</th>
-<th id="T_b5a09_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Delta-Method 95% CI Coverage (95% MC CI)</th>
+<th id="T_c7563_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Simulation Regime</th>
+<th id="T_c7563_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Asymptotic (Normal) Rate</th>
+<th id="T_c7563_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">MC Empirical Rate (50,000 trials)</th>
+<th id="T_c7563_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">95% MC CI (Reject Rate)</th>
+<th id="T_c7563_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Delta-Method 95% CI Coverage (95% MC CI)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_b5a09_row0_col0" class="data row0 col0">H0: No Effect (0.00% rel)</td>
-<td id="T_b5a09_row0_col1" class="data row0 col1">5.00%</td>
-<td id="T_b5a09_row0_col2" class="data row0 col2">4.90%</td>
-<td id="T_b5a09_row0_col3" class="data row0 col3">[4.71%, 5.09%]</td>
-<td id="T_b5a09_row0_col4" class="data row0 col4">95.13% [94.94%, 95.32%]</td>
+<td id="T_c7563_row0_col0" class="data row0 col0">H0: No Effect (0.00% rel)</td>
+<td id="T_c7563_row0_col1" class="data row0 col1">5.00%</td>
+<td id="T_c7563_row0_col2" class="data row0 col2">4.90%</td>
+<td id="T_c7563_row0_col3" class="data row0 col3">[4.71%, 5.09%]</td>
+<td id="T_c7563_row0_col4" class="data row0 col4">95.13% [94.94%, 95.32%]</td>
 </tr>
 <tr class="even">
-<td id="T_b5a09_row1_col0" class="data row1 col0">H1: Target Lift (+0.35% rel / +0.042 pp)</td>
-<td id="T_b5a09_row1_col1" class="data row1 col1">6.40%</td>
-<td id="T_b5a09_row1_col2" class="data row1 col2">6.38%</td>
-<td id="T_b5a09_row1_col3" class="data row1 col3">[6.16%, 6.59%]</td>
-<td id="T_b5a09_row1_col4" class="data row1 col4">95.06% [94.87%, 95.25%]</td>
+<td id="T_c7563_row1_col0" class="data row1 col0">H1: Target Lift (+0.35% rel / +0.042 pp)</td>
+<td id="T_c7563_row1_col1" class="data row1 col1">6.40%</td>
+<td id="T_c7563_row1_col2" class="data row1 col2">6.38%</td>
+<td id="T_c7563_row1_col3" class="data row1 col3">[6.16%, 6.59%]</td>
+<td id="T_c7563_row1_col4" class="data row1 col4">95.06% [94.87%, 95.25%]</td>
 </tr>
 <tr class="odd">
-<td id="T_b5a09_row2_col0" class="data row2 col0">H1: 80%-Power MDE (+2.83% rel / +0.340 pp)</td>
-<td id="T_b5a09_row2_col1" class="data row2 col1">80.00%</td>
-<td id="T_b5a09_row2_col2" class="data row2 col2">80.09%</td>
-<td id="T_b5a09_row2_col3" class="data row2 col3">[79.74%, 80.44%]</td>
-<td id="T_b5a09_row2_col4" class="data row2 col4">94.94% [94.74%, 95.13%]</td>
+<td id="T_c7563_row2_col0" class="data row2 col0">H1: 80%-Power MDE (+2.83% rel / +0.340 pp)</td>
+<td id="T_c7563_row2_col1" class="data row2 col1">80.00%</td>
+<td id="T_c7563_row2_col2" class="data row2 col2">80.09%</td>
+<td id="T_c7563_row2_col3" class="data row2 col3">[79.74%, 80.44%]</td>
+<td id="T_c7563_row2_col4" class="data row2 col4">94.94% [94.74%, 95.13%]</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<div id="a40a5069" class="cell" data-execution_count="8">
+<div id="4f0d44c0" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>rel_grid <span class="op">=</span> np.linspace(<span class="fl">0.0</span>, <span class="fl">0.045</span>, <span class="dv">300</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>asymp_power_pct <span class="op">=</span> np.array(</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    [two_sided_power(P0, P0 <span class="op">*</span> r, n_avg_primary, alpha<span class="op">=</span>ALPHA) <span class="op">*</span> <span class="fl">100.0</span> <span class="cf">for</span> r <span class="kw">in</span> rel_grid]</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">4.9</span>))</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>ax.plot(</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    rel_grid <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    asymp_power_pct,</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"control"</span>],</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">2.4</span>,</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Asymptotic (Normal) power (n = </span><span class="sc">{</span>n_avg_primary<span class="sc">:,.0f}</span><span class="ss">/arm)"</span>,</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Structural reference boundaries in dark charcoal</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>ax.axhline(</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    TARGET_POWER <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"bound"</span>],</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"--"</span>,</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.4</span>,</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Target power (</span><span class="sc">{</span>TARGET_POWER <span class="op">*</span> <span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%)"</span>,</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>ax.axhline(</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    ALPHA <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"muted"</span>],</span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">":"</span>,</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.3</span>,</span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Nominal Type I error (α = </span><span class="sc">{</span>ALPHA <span class="op">*</span> <span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%)"</span>,</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>ax.axvline(</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    mde_80_rel <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.4</span>,</span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"80%-power MDE (+</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>,</span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a><span class="co"># 50,000-trial MC verification points</span></span>
-<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>mc_x <span class="op">=</span> np.array([<span class="fl">0.0</span>, REL_TARGET <span class="op">*</span> <span class="fl">100.0</span>, mde_80_rel <span class="op">*</span> <span class="fl">100.0</span>])</span>
-<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>mc_y <span class="op">=</span> np.array(</span>
-<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>    [</span>
-<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>        mc_h0.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>        mc_h1_target.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>        mc_h1_mde80.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>    ]</span>
-<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>ax.scatter(</span>
-<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>    mc_x,</span>
-<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>    mc_y,</span>
-<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"danger"</span>],</span>
-<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>    edgecolor<span class="op">=</span><span class="st">"white"</span>,</span>
-<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">0.8</span>,</span>
-<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>    s<span class="op">=</span><span class="dv">75</span>,</span>
-<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>    zorder<span class="op">=</span><span class="dv">5</span>,</span>
-<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a>    clip_on<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Monte Carlo binomial (</span><span class="sc">{</span>N_SIMS<span class="sc">:,}</span><span class="ss"> trials)"</span>,</span>
-<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a>ax.annotate(</span>
-<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Target: +</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel</span><span class="ch">\n</span><span class="ss">MC Power = </span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.1f}</span><span class="ss">%"</span>,</span>
-<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>    xy<span class="op">=</span>(REL_TARGET <span class="op">*</span> <span class="fl">100.0</span>, mc_h1_target.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>),</span>
-<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>    xytext<span class="op">=</span>(<span class="fl">0.35</span>, <span class="fl">38.0</span>),</span>
-<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>    arrowprops<span class="op">=</span>{<span class="st">"arrowstyle"</span>: <span class="st">"-&gt;"</span>, <span class="st">"color"</span>: COLORS[<span class="st">"danger"</span>], <span class="st">"lw"</span>: <span class="fl">1.4</span>},</span>
-<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">9.2</span>,</span>
-<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
-<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"danger"</span>],</span>
-<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a>    bbox<span class="op">=</span>{<span class="st">"boxstyle"</span>: <span class="st">"round,pad=0.3"</span>, <span class="st">"fc"</span>: <span class="st">"#fff5f5"</span>, <span class="st">"ec"</span>: COLORS[<span class="st">"danger"</span>]},</span>
-<span id="cb7-68"><a href="#cb7-68" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-69"><a href="#cb7-69" aria-hidden="true" tabindex="-1"></a>ax.annotate(</span>
-<span id="cb7-70"><a href="#cb7-70" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"80% power at +</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel</span><span class="ch">\n</span><span class="ss">(+</span><span class="sc">{</span>mde_80_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
-<span id="cb7-71"><a href="#cb7-71" aria-hidden="true" tabindex="-1"></a>    xy<span class="op">=</span>(mde_80_rel <span class="op">*</span> <span class="fl">100.0</span>, mc_h1_mde80.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>),</span>
-<span id="cb7-72"><a href="#cb7-72" aria-hidden="true" tabindex="-1"></a>    xytext<span class="op">=</span>(<span class="fl">3.10</span>, <span class="fl">56.0</span>),</span>
-<span id="cb7-73"><a href="#cb7-73" aria-hidden="true" tabindex="-1"></a>    arrowprops<span class="op">=</span>{<span class="st">"arrowstyle"</span>: <span class="st">"-&gt;"</span>, <span class="st">"color"</span>: COLORS[<span class="st">"accent"</span>], <span class="st">"lw"</span>: <span class="fl">1.4</span>},</span>
-<span id="cb7-74"><a href="#cb7-74" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">9.2</span>,</span>
-<span id="cb7-75"><a href="#cb7-75" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
-<span id="cb7-76"><a href="#cb7-76" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"bound"</span>],</span>
-<span id="cb7-77"><a href="#cb7-77" aria-hidden="true" tabindex="-1"></a>    bbox<span class="op">=</span>{<span class="st">"boxstyle"</span>: <span class="st">"round,pad=0.3"</span>, <span class="st">"fc"</span>: <span class="st">"#f0fbf9"</span>, <span class="st">"ec"</span>: COLORS[<span class="st">"accent"</span>]},</span>
-<span id="cb7-78"><a href="#cb7-78" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-79"><a href="#cb7-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-80"><a href="#cb7-80" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
-<span id="cb7-81"><a href="#cb7-81" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Power Curve vs. </span><span class="sc">{</span>N_SIMS<span class="sc">:,}</span><span class="ss">-Trial Monte Carlo Calibration (Baseline $p_0$ = </span><span class="sc">{</span>P0 <span class="op">*</span> <span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%, $</span><span class="ch">\\</span><span class="ss">alpha$ = </span><span class="sc">{</span>ALPHA<span class="sc">:.2f}</span><span class="ss">)"</span>,</span>
-<span id="cb7-82"><a href="#cb7-82" aria-hidden="true" tabindex="-1"></a>    pad<span class="op">=</span><span class="dv">44</span>,</span>
-<span id="cb7-83"><a href="#cb7-83" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-84"><a href="#cb7-84" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"True Relative Lift Over Baseline (%)"</span>)</span>
-<span id="cb7-85"><a href="#cb7-85" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Rejection Probability / Power (%)"</span>)</span>
-<span id="cb7-86"><a href="#cb7-86" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">0.0</span>, <span class="fl">4.5</span>)</span>
-<span id="cb7-87"><a href="#cb7-87" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="fl">0.0</span>, <span class="fl">105.0</span>)</span>
-<span id="cb7-88"><a href="#cb7-88" aria-hidden="true" tabindex="-1"></a>ax.legend(</span>
-<span id="cb7-89"><a href="#cb7-89" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
-<span id="cb7-90"><a href="#cb7-90" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
-<span id="cb7-91"><a href="#cb7-91" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">3</span>,</span>
-<span id="cb7-92"><a href="#cb7-92" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb7-93"><a href="#cb7-93" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
-<span id="cb7-94"><a href="#cb7-94" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-95"><a href="#cb7-95" aria-hidden="true" tabindex="-1"></a>plt.tight_layout(h_pad<span class="op">=</span><span class="fl">2.2</span>)</span>
-<span id="cb7-96"><a href="#cb7-96" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>rel_grid <span class="op">=</span> np.linspace(<span class="fl">0.0</span>, <span class="fl">0.045</span>, <span class="dv">300</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>asymp_power_pct <span class="op">=</span> np.array(</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    [two_sided_power(P0, P0 <span class="op">*</span> r, n_avg_primary, alpha<span class="op">=</span>ALPHA) <span class="op">*</span> <span class="fl">100.0</span> <span class="cf">for</span> r <span class="kw">in</span> rel_grid]</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">4.9</span>))</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.plot(</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    rel_grid <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    asymp_power_pct,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"control"</span>],</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">2.4</span>,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Asymptotic (Normal) power (n = </span><span class="sc">{</span>n_avg_primary<span class="sc">:,.0f}</span><span class="ss">/arm)"</span>,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Structural reference boundaries in dark charcoal</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>ax.axhline(</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    TARGET_POWER <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"bound"</span>],</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"--"</span>,</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.4</span>,</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Target power (</span><span class="sc">{</span>TARGET_POWER <span class="op">*</span> <span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%)"</span>,</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>ax.axhline(</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    ALPHA <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"muted"</span>],</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">":"</span>,</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.3</span>,</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Nominal Type I error (α = </span><span class="sc">{</span>ALPHA <span class="op">*</span> <span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%)"</span>,</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>ax.axvline(</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    mde_80_rel <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.4</span>,</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"80%-power MDE (+</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>,</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a><span class="co"># 50,000-trial MC verification points</span></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>mc_x <span class="op">=</span> np.array([<span class="fl">0.0</span>, REL_TARGET <span class="op">*</span> <span class="fl">100.0</span>, mde_80_rel <span class="op">*</span> <span class="fl">100.0</span>])</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>mc_y <span class="op">=</span> np.array(</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>        mc_h0.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>        mc_h1_target.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>        mc_h1_mde80.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>ax.scatter(</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>    mc_x,</span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>    mc_y,</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"danger"</span>],</span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>    edgecolor<span class="op">=</span><span class="st">"white"</span>,</span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a>    s<span class="op">=</span><span class="dv">75</span>,</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    zorder<span class="op">=</span><span class="dv">5</span>,</span>
+<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>    clip_on<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Monte Carlo binomial (</span><span class="sc">{</span>N_SIMS<span class="sc">:,}</span><span class="ss"> trials)"</span>,</span>
+<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a>ax.annotate(</span>
+<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Target: +</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel</span><span class="ch">\n</span><span class="ss">MC Power = </span><span class="sc">{</span>mc_h1_target<span class="sc">.</span>empirical_reject_rate <span class="op">*</span> <span class="dv">100</span><span class="sc">:.1f}</span><span class="ss">%"</span>,</span>
+<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a>    xy<span class="op">=</span>(REL_TARGET <span class="op">*</span> <span class="fl">100.0</span>, mc_h1_target.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>),</span>
+<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a>    xytext<span class="op">=</span>(<span class="fl">0.35</span>, <span class="fl">38.0</span>),</span>
+<span id="cb8-63"><a href="#cb8-63" aria-hidden="true" tabindex="-1"></a>    arrowprops<span class="op">=</span>{<span class="st">"arrowstyle"</span>: <span class="st">"-&gt;"</span>, <span class="st">"color"</span>: COLORS[<span class="st">"danger"</span>], <span class="st">"lw"</span>: <span class="fl">1.4</span>},</span>
+<span id="cb8-64"><a href="#cb8-64" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">9.2</span>,</span>
+<span id="cb8-65"><a href="#cb8-65" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb8-66"><a href="#cb8-66" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"danger"</span>],</span>
+<span id="cb8-67"><a href="#cb8-67" aria-hidden="true" tabindex="-1"></a>    bbox<span class="op">=</span>{<span class="st">"boxstyle"</span>: <span class="st">"round,pad=0.3"</span>, <span class="st">"fc"</span>: <span class="st">"#fff5f5"</span>, <span class="st">"ec"</span>: COLORS[<span class="st">"danger"</span>]},</span>
+<span id="cb8-68"><a href="#cb8-68" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-69"><a href="#cb8-69" aria-hidden="true" tabindex="-1"></a>ax.annotate(</span>
+<span id="cb8-70"><a href="#cb8-70" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"80% power at +</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel</span><span class="ch">\n</span><span class="ss">(+</span><span class="sc">{</span>mde_80_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
+<span id="cb8-71"><a href="#cb8-71" aria-hidden="true" tabindex="-1"></a>    xy<span class="op">=</span>(mde_80_rel <span class="op">*</span> <span class="fl">100.0</span>, mc_h1_mde80.empirical_reject_rate <span class="op">*</span> <span class="fl">100.0</span>),</span>
+<span id="cb8-72"><a href="#cb8-72" aria-hidden="true" tabindex="-1"></a>    xytext<span class="op">=</span>(<span class="fl">3.10</span>, <span class="fl">56.0</span>),</span>
+<span id="cb8-73"><a href="#cb8-73" aria-hidden="true" tabindex="-1"></a>    arrowprops<span class="op">=</span>{<span class="st">"arrowstyle"</span>: <span class="st">"-&gt;"</span>, <span class="st">"color"</span>: COLORS[<span class="st">"accent"</span>], <span class="st">"lw"</span>: <span class="fl">1.4</span>},</span>
+<span id="cb8-74"><a href="#cb8-74" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">9.2</span>,</span>
+<span id="cb8-75"><a href="#cb8-75" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb8-76"><a href="#cb8-76" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"bound"</span>],</span>
+<span id="cb8-77"><a href="#cb8-77" aria-hidden="true" tabindex="-1"></a>    bbox<span class="op">=</span>{<span class="st">"boxstyle"</span>: <span class="st">"round,pad=0.3"</span>, <span class="st">"fc"</span>: <span class="st">"#f0fbf9"</span>, <span class="st">"ec"</span>: COLORS[<span class="st">"accent"</span>]},</span>
+<span id="cb8-78"><a href="#cb8-78" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-79"><a href="#cb8-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-80"><a href="#cb8-80" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb8-81"><a href="#cb8-81" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Power Curve vs. </span><span class="sc">{</span>N_SIMS<span class="sc">:,}</span><span class="ss">-Trial Monte Carlo Calibration (Baseline $p_0$ = </span><span class="sc">{</span>P0 <span class="op">*</span> <span class="dv">100</span><span class="sc">:.0f}</span><span class="ss">%, $</span><span class="ch">\\</span><span class="ss">alpha$ = </span><span class="sc">{</span>ALPHA<span class="sc">:.2f}</span><span class="ss">)"</span>,</span>
+<span id="cb8-82"><a href="#cb8-82" aria-hidden="true" tabindex="-1"></a>    pad<span class="op">=</span><span class="dv">44</span>,</span>
+<span id="cb8-83"><a href="#cb8-83" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-84"><a href="#cb8-84" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"True Relative Lift Over Baseline (%)"</span>)</span>
+<span id="cb8-85"><a href="#cb8-85" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Rejection Probability / Power (%)"</span>)</span>
+<span id="cb8-86"><a href="#cb8-86" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">0.0</span>, <span class="fl">4.5</span>)</span>
+<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="fl">0.0</span>, <span class="fl">105.0</span>)</span>
+<span id="cb8-88"><a href="#cb8-88" aria-hidden="true" tabindex="-1"></a>ax.legend(</span>
+<span id="cb8-89"><a href="#cb8-89" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
+<span id="cb8-90"><a href="#cb8-90" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
+<span id="cb8-91"><a href="#cb8-91" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb8-92"><a href="#cb8-92" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb8-93"><a href="#cb8-93" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
+<span id="cb8-94"><a href="#cb8-94" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-95"><a href="#cb8-95" aria-hidden="true" tabindex="-1"></a>plt.tight_layout(h_pad<span class="op">=</span><span class="fl">2.2</span>)</span>
+<span id="cb8-96"><a href="#cb8-96" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="webpage_conversion_analysis_files/figure-html/cell-9-output-1.png" width="963" height="454" class="figure-img"></p>
+<p><img src="webpage_conversion_analysis_files/figure-html/cell-10-output-1.png" width="963" height="454" class="figure-img"></p>
 <figcaption>Asymptotic (Normal) two-sided power curve at the observed sample size per arm, verified against 50,000-trial binomial Monte Carlo estimates under H0 and H1.</figcaption>
 </figure>
 </div>
@@ -853,66 +937,66 @@ window.Quarto = {
 </div>
 <section id="runtime-sizing-scenarios" class="level3">
 <h3 class="anchored" data-anchor-id="runtime-sizing-scenarios">Runtime Sizing Scenarios</h3>
-<div id="5dc840ea" class="cell" data-execution_count="9">
+<div id="6233f407" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>scenarios <span class="op">=</span> [</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    (<span class="ss">f"Stated target (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>, REL_TARGET),</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Moderate lift (+1.00</span><span class="sc">% r</span><span class="st">el)"</span>, <span class="fl">0.0100</span>),</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    (<span class="ss">f"Observed </span><span class="sc">{</span>audit<span class="sc">.</span>elapsed_days<span class="sc">:.0f}</span><span class="ss">-day capacity (+</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>, mde_80_rel),</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>sizing_rows <span class="op">=</span> []</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, rel_eff <span class="kw">in</span> scenarios:</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    req_tot <span class="op">=</span> <span class="fl">2.0</span> <span class="op">*</span> required_sample_size_per_arm(</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        P0, P0 <span class="op">*</span> rel_eff, alpha<span class="op">=</span>ALPHA, power<span class="op">=</span>TARGET_POWER</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    days_req <span class="op">=</span> req_tot <span class="op">/</span> daily_clean_users</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    runtime_str <span class="op">=</span> (</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>days_req <span class="op">/</span> <span class="fl">365.25</span><span class="sc">:.1f}</span><span class="ss"> years"</span></span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> days_req <span class="op">&gt;=</span> <span class="dv">365</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span> (<span class="ss">f"</span><span class="sc">{</span>days_req <span class="op">/</span> <span class="fl">30.44</span><span class="sc">:.1f}</span><span class="ss"> months"</span> <span class="cf">if</span> days_req <span class="op">&gt;=</span> <span class="dv">60</span> <span class="cf">else</span> <span class="ss">f"</span><span class="sc">{</span>days_req<span class="sc">:.1f}</span><span class="ss"> days"</span>)</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    sizing_rows.append(</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>        {</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Target Scenario"</span>: label,</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Target Rate"</span>: <span class="ss">f"</span><span class="sc">{</span>P0 <span class="op">*</span> (<span class="fl">1.0</span> <span class="op">+</span> rel_eff) <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss">%"</span>,</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Required Total Users"</span>: <span class="ss">f"</span><span class="sc">{</span>req_tot<span class="sc">:,.0f}</span><span class="ss">"</span>,</span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"Est. Runtime (</span><span class="sc">{</span>daily_clean_users<span class="sc">:,.0f}</span><span class="ss"> users/day)"</span>: runtime_str,</span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>        }</span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>style_table(pd.DataFrame(sizing_rows))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>scenarios <span class="op">=</span> [</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    (<span class="ss">f"Stated target (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>, REL_TARGET),</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Moderate lift (+1.00</span><span class="sc">% r</span><span class="st">el)"</span>, <span class="fl">0.0100</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    (<span class="ss">f"Observed </span><span class="sc">{</span>audit<span class="sc">.</span>elapsed_days<span class="sc">:.0f}</span><span class="ss">-day capacity (+</span><span class="sc">{</span>mde_80_rel <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>, mde_80_rel),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>sizing_rows <span class="op">=</span> []</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, rel_eff <span class="kw">in</span> scenarios:</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    req_tot <span class="op">=</span> <span class="fl">2.0</span> <span class="op">*</span> required_sample_size_per_arm(</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        P0, P0 <span class="op">*</span> rel_eff, alpha<span class="op">=</span>ALPHA, power<span class="op">=</span>TARGET_POWER</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    days_req <span class="op">=</span> req_tot <span class="op">/</span> daily_clean_users</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    runtime_str <span class="op">=</span> (</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>days_req <span class="op">/</span> <span class="fl">365.25</span><span class="sc">:.1f}</span><span class="ss"> years"</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> days_req <span class="op">&gt;=</span> <span class="dv">365</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span> (<span class="ss">f"</span><span class="sc">{</span>days_req <span class="op">/</span> <span class="fl">30.44</span><span class="sc">:.1f}</span><span class="ss"> months"</span> <span class="cf">if</span> days_req <span class="op">&gt;=</span> <span class="dv">60</span> <span class="cf">else</span> <span class="ss">f"</span><span class="sc">{</span>days_req<span class="sc">:.1f}</span><span class="ss"> days"</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    sizing_rows.append(</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Target Scenario"</span>: label,</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Target Rate"</span>: <span class="ss">f"</span><span class="sc">{</span>P0 <span class="op">*</span> (<span class="fl">1.0</span> <span class="op">+</span> rel_eff) <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss">%"</span>,</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Required Total Users"</span>: <span class="ss">f"</span><span class="sc">{</span>req_tot<span class="sc">:,.0f}</span><span class="ss">"</span>,</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"Est. Runtime (</span><span class="sc">{</span>daily_clean_users<span class="sc">:,.0f}</span><span class="ss"> users/day)"</span>: runtime_str,</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>style_table(pd.DataFrame(sizing_rows))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="9">
+<div class="cell-output cell-output-display" data-execution_count="10">
 <style type="text/css">
 </style>
 
-<table id="T_4dd89" class="table table-sm table-striped caption-top small">
+<table id="T_6acf9" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_4dd89_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Target Scenario</th>
-<th id="T_4dd89_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Target Rate</th>
-<th id="T_4dd89_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Required Total Users</th>
-<th id="T_4dd89_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Est. Runtime (13,208 users/day)</th>
+<th id="T_6acf9_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Target Scenario</th>
+<th id="T_6acf9_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Target Rate</th>
+<th id="T_6acf9_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Required Total Users</th>
+<th id="T_6acf9_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Est. Runtime (13,208 users/day)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_4dd89_row0_col0" class="data row0 col0">Stated target (+0.35% rel)</td>
-<td id="T_4dd89_row0_col1" class="data row0 col1">12.042%</td>
-<td id="T_4dd89_row0_col2" class="data row0 col2">18,822,992</td>
-<td id="T_4dd89_row0_col3" class="data row0 col3">3.9 years</td>
+<td id="T_6acf9_row0_col0" class="data row0 col0">Stated target (+0.35% rel)</td>
+<td id="T_6acf9_row0_col1" class="data row0 col1">12.042%</td>
+<td id="T_6acf9_row0_col2" class="data row0 col2">18,822,992</td>
+<td id="T_6acf9_row0_col3" class="data row0 col3">3.9 years</td>
 </tr>
 <tr class="even">
-<td id="T_4dd89_row1_col0" class="data row1 col0">Moderate lift (+1.00% rel)</td>
-<td id="T_4dd89_row1_col1" class="data row1 col1">12.120%</td>
-<td id="T_4dd89_row1_col2" class="data row1 col2">2,312,270</td>
-<td id="T_4dd89_row1_col3" class="data row1 col3">5.8 months</td>
+<td id="T_6acf9_row1_col0" class="data row1 col0">Moderate lift (+1.00% rel)</td>
+<td id="T_6acf9_row1_col1" class="data row1 col1">12.120%</td>
+<td id="T_6acf9_row1_col2" class="data row1 col2">2,312,270</td>
+<td id="T_6acf9_row1_col3" class="data row1 col3">5.8 months</td>
 </tr>
 <tr class="odd">
-<td id="T_4dd89_row2_col0" class="data row2 col0">Observed 22-day capacity (+2.83% rel)</td>
-<td id="T_4dd89_row2_col1" class="data row2 col1">12.340%</td>
-<td id="T_4dd89_row2_col2" class="data row2 col2">290,585</td>
-<td id="T_4dd89_row2_col3" class="data row2 col3">22.0 days</td>
+<td id="T_6acf9_row2_col0" class="data row2 col0">Observed 22-day capacity (+2.83% rel)</td>
+<td id="T_6acf9_row2_col1" class="data row2 col1">12.340%</td>
+<td id="T_6acf9_row2_col2" class="data row2 col2">290,585</td>
+<td id="T_6acf9_row2_col3" class="data row2 col3">22.0 days</td>
 </tr>
 </tbody>
 </table>
@@ -924,235 +1008,235 @@ window.Quarto = {
 <section id="two-proportion-inference-sensitivity-analysis" class="level2">
 <h2 class="anchored" data-anchor-id="two-proportion-inference-sensitivity-analysis">4. Two-Proportion Inference &amp; Sensitivity Analysis</h2>
 <p>We evaluate <code>new_page</code> against <code>old_page</code> using an asymptotic two-proportion <span class="math inline">\(z\)</span>-test (pooled null SE), an unpooled Wald 95% CI for absolute lift, and the first-order Delta method for relative lift (<span class="math inline">\(\hat{p}_T / \hat{p}_C - 1\)</span>) across both cleaning policies.</p>
-<div id="a47221ba" class="cell" data-execution_count="10">
+<div id="22444532" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>inference_df <span class="op">=</span> pd.DataFrame(</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Metric"</span>: [</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Control Rate (old_page)"</span>,</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Treatment Rate (new_page)"</span>,</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Absolute Difference (pp)"</span>,</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">"95% CI — Absolute (pp)"</span>,</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Relative Lift (%)"</span>,</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">"95% CI — Relative (Delta Method)"</span>,</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">"z-Statistic (Pooled SE)"</span>,</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Two-Sided p-Value"</span>,</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Primary Policy (Drop Misaligned)"</span>: [</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>p_control <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_primary<span class="sc">.</span>x_control<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_primary<span class="sc">.</span>n_control<span class="sc">:,}</span><span class="ss">)"</span>,</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>p_treatment <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_primary<span class="sc">.</span>x_treatment<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_primary<span class="sc">.</span>n_treatment<span class="sc">:,}</span><span class="ss">)"</span>,</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss"> pp"</span>,</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_abs_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">, </span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_abs_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">] pp"</span>,</span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_rel_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%, </span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_rel_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>z_stat<span class="sc">:+.4f}</span><span class="ss">"</span>,</span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>p_value_two_sided<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Strict Policy (Exclude Contaminated)"</span>: [</span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>p_control <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_strict<span class="sc">.</span>x_control<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_strict<span class="sc">.</span>n_control<span class="sc">:,}</span><span class="ss">)"</span>,</span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>p_treatment <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_strict<span class="sc">.</span>x_treatment<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_strict<span class="sc">.</span>n_treatment<span class="sc">:,}</span><span class="ss">)"</span>,</span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss"> pp"</span>,</span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_abs_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">, </span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_abs_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">] pp"</span>,</span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_rel_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%, </span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_rel_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>z_stat<span class="sc">:+.4f}</span><span class="ss">"</span>,</span>
-<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>p_value_two_sided<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
-<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>style_table(inference_df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>inference_df <span class="op">=</span> pd.DataFrame(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Metric"</span>: [</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Control Rate (old_page)"</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Treatment Rate (new_page)"</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Absolute Difference (pp)"</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">"95% CI — Absolute (pp)"</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Relative Lift (%)"</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">"95% CI — Relative (Delta Method)"</span>,</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">"z-Statistic (Pooled SE)"</span>,</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Two-Sided p-Value"</span>,</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Primary Policy (Drop Misaligned)"</span>: [</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>p_control <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_primary<span class="sc">.</span>x_control<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_primary<span class="sc">.</span>n_control<span class="sc">:,}</span><span class="ss">)"</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>p_treatment <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_primary<span class="sc">.</span>x_treatment<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_primary<span class="sc">.</span>n_treatment<span class="sc">:,}</span><span class="ss">)"</span>,</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss"> pp"</span>,</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_abs_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">, </span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_abs_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">] pp"</span>,</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_rel_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%, </span><span class="sc">{</span>res_primary<span class="sc">.</span>ci_rel_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>z_stat<span class="sc">:+.4f}</span><span class="ss">"</span>,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_primary<span class="sc">.</span>p_value_two_sided<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Strict Policy (Exclude Contaminated)"</span>: [</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>p_control <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_strict<span class="sc">.</span>x_control<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_strict<span class="sc">.</span>n_control<span class="sc">:,}</span><span class="ss">)"</span>,</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>p_treatment <span class="op">*</span> <span class="dv">100</span><span class="sc">:.4f}</span><span class="ss">% (</span><span class="sc">{</span>res_strict<span class="sc">.</span>x_treatment<span class="sc">:,}</span><span class="ss"> / </span><span class="sc">{</span>res_strict<span class="sc">.</span>n_treatment<span class="sc">:,}</span><span class="ss">)"</span>,</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss"> pp"</span>,</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_abs_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">, </span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_abs_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.4f}</span><span class="ss">] pp"</span>,</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"[</span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_rel_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%, </span><span class="sc">{</span>res_strict<span class="sc">.</span>ci_rel_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>z_stat<span class="sc">:+.4f}</span><span class="ss">"</span>,</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="sc">{</span>res_strict<span class="sc">.</span>p_value_two_sided<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>style_table(inference_df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="10">
+<div class="cell-output cell-output-display" data-execution_count="11">
 <style type="text/css">
 </style>
 
-<table id="T_a82b1" class="table table-sm table-striped caption-top small">
+<table id="T_fbc0a" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_a82b1_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Metric</th>
-<th id="T_a82b1_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Primary Policy (Drop Misaligned)</th>
-<th id="T_a82b1_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Strict Policy (Exclude Contaminated)</th>
+<th id="T_fbc0a_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Metric</th>
+<th id="T_fbc0a_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Primary Policy (Drop Misaligned)</th>
+<th id="T_fbc0a_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Strict Policy (Exclude Contaminated)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_a82b1_row0_col0" class="data row0 col0">Control Rate (old_page)</td>
-<td id="T_a82b1_row0_col1" class="data row0 col1">12.0386% (17,489 / 145,274)</td>
-<td id="T_a82b1_row0_col2" class="data row0 col2">12.0173% (17,220 / 143,293)</td>
+<td id="T_fbc0a_row0_col0" class="data row0 col0">Control Rate (old_page)</td>
+<td id="T_fbc0a_row0_col1" class="data row0 col1">12.0386% (17,489 / 145,274)</td>
+<td id="T_fbc0a_row0_col2" class="data row0 col2">12.0173% (17,220 / 143,293)</td>
 </tr>
 <tr class="even">
-<td id="T_a82b1_row1_col0" class="data row1 col0">Treatment Rate (new_page)</td>
-<td id="T_a82b1_row1_col1" class="data row1 col1">11.8808% (17,264 / 145,310)</td>
-<td id="T_a82b1_row1_col2" class="data row1 col2">11.8726% (17,025 / 143,398)</td>
+<td id="T_fbc0a_row1_col0" class="data row1 col0">Treatment Rate (new_page)</td>
+<td id="T_fbc0a_row1_col1" class="data row1 col1">11.8808% (17,264 / 145,310)</td>
+<td id="T_fbc0a_row1_col2" class="data row1 col2">11.8726% (17,025 / 143,398)</td>
 </tr>
 <tr class="odd">
-<td id="T_a82b1_row2_col0" class="data row2 col0">Absolute Difference (pp)</td>
-<td id="T_a82b1_row2_col1" class="data row2 col1">-0.1578 pp</td>
-<td id="T_a82b1_row2_col2" class="data row2 col2">-0.1448 pp</td>
+<td id="T_fbc0a_row2_col0" class="data row2 col0">Absolute Difference (pp)</td>
+<td id="T_fbc0a_row2_col1" class="data row2 col1">-0.1578 pp</td>
+<td id="T_fbc0a_row2_col2" class="data row2 col2">-0.1448 pp</td>
 </tr>
 <tr class="even">
-<td id="T_a82b1_row3_col0" class="data row3 col0">95% CI — Absolute (pp)</td>
-<td id="T_a82b1_row3_col1" class="data row3 col1">[-0.3938, +0.0781] pp</td>
-<td id="T_a82b1_row3_col2" class="data row3 col2">[-0.3822, +0.0926] pp</td>
+<td id="T_fbc0a_row3_col0" class="data row3 col0">95% CI — Absolute (pp)</td>
+<td id="T_fbc0a_row3_col1" class="data row3 col1">[-0.3938, +0.0781] pp</td>
+<td id="T_fbc0a_row3_col2" class="data row3 col2">[-0.3822, +0.0926] pp</td>
 </tr>
 <tr class="odd">
-<td id="T_a82b1_row4_col0" class="data row4 col0">Relative Lift (%)</td>
-<td id="T_a82b1_row4_col1" class="data row4 col1">-1.31%</td>
-<td id="T_a82b1_row4_col2" class="data row4 col2">-1.20%</td>
+<td id="T_fbc0a_row4_col0" class="data row4 col0">Relative Lift (%)</td>
+<td id="T_fbc0a_row4_col1" class="data row4 col1">-1.31%</td>
+<td id="T_fbc0a_row4_col2" class="data row4 col2">-1.20%</td>
 </tr>
 <tr class="even">
-<td id="T_a82b1_row5_col0" class="data row5 col0">95% CI — Relative (Delta Method)</td>
-<td id="T_a82b1_row5_col1" class="data row5 col1">[-3.26%, +0.64%]</td>
-<td id="T_a82b1_row5_col2" class="data row5 col2">[-3.17%, +0.76%]</td>
+<td id="T_fbc0a_row5_col0" class="data row5 col0">95% CI — Relative (Delta Method)</td>
+<td id="T_fbc0a_row5_col1" class="data row5 col1">[-3.26%, +0.64%]</td>
+<td id="T_fbc0a_row5_col2" class="data row5 col2">[-3.17%, +0.76%]</td>
 </tr>
 <tr class="odd">
-<td id="T_a82b1_row6_col0" class="data row6 col0">z-Statistic (Pooled SE)</td>
-<td id="T_a82b1_row6_col1" class="data row6 col1">-1.3109</td>
-<td id="T_a82b1_row6_col2" class="data row6 col2">-1.1952</td>
+<td id="T_fbc0a_row6_col0" class="data row6 col0">z-Statistic (Pooled SE)</td>
+<td id="T_fbc0a_row6_col1" class="data row6 col1">-1.3109</td>
+<td id="T_fbc0a_row6_col2" class="data row6 col2">-1.1952</td>
 </tr>
 <tr class="even">
-<td id="T_a82b1_row7_col0" class="data row7 col0">Two-Sided p-Value</td>
-<td id="T_a82b1_row7_col1" class="data row7 col1">0.1899</td>
-<td id="T_a82b1_row7_col2" class="data row7 col2">0.2320</td>
+<td id="T_fbc0a_row7_col0" class="data row7 col0">Two-Sided p-Value</td>
+<td id="T_fbc0a_row7_col1" class="data row7 col1">0.1899</td>
+<td id="T_fbc0a_row7_col2" class="data row7 col2">0.2320</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<div id="3cd443cc" class="cell" data-execution_count="11">
+<div id="7bfab527" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">6.6</span>))</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>policies <span class="op">=</span> [</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Primary</span><span class="ch">\n</span><span class="st">(drop misaligned)"</span>, res_primary, COLORS[<span class="st">"control"</span>], <span class="fl">0.25</span>),</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Strict</span><span class="ch">\n</span><span class="st">(exclude contaminated)"</span>, res_strict, COLORS[<span class="st">"treatment"</span>], <span class="op">-</span><span class="fl">0.25</span>),</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Top panel: Absolute difference (pp)</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>ax0 <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>ax0.axvline(<span class="fl">0.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00 pp)"</span>)</span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>ax0.axvline(</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    MDE_TARGET_ABS <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.6</span>,</span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>MDE_TARGET_ABS <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, res, col, y_pos <span class="kw">in</span> policies:</span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> (res.ci_abs_high <span class="op">-</span> res.diff_abs) <span class="op">*</span> <span class="fl">100.0</span></span>
-<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    ax0.errorbar(</span>
-<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span>res.diff_abs <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span>y_pos,</span>
-<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>        xerr<span class="op">=</span>err,</span>
-<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>        fmt<span class="op">=</span><span class="st">"o"</span>,</span>
-<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>        ecolor<span class="op">=</span>col,</span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>        elinewidth<span class="op">=</span><span class="fl">2.8</span>,</span>
-<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>        capsize<span class="op">=</span><span class="dv">7</span>,</span>
-<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>        markersize<span class="op">=</span><span class="dv">8</span>,</span>
-<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>label<span class="sc">.</span>replace(<span class="bu">chr</span>(<span class="dv">10</span>), <span class="st">' '</span>)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>res<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp"</span>,</span>
-<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>    ax0.text(</span>
-<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>        res.diff_abs <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>        y_pos <span class="op">+</span> <span class="fl">0.14</span>,</span>
-<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>res<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp [</span><span class="sc">{</span>res<span class="sc">.</span>ci_abs_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss">, </span><span class="sc">{</span>res<span class="sc">.</span>ci_abs_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss">]"</span>,</span>
-<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>        ha<span class="op">=</span><span class="st">"center"</span>,</span>
-<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>        va<span class="op">=</span><span class="st">"bottom"</span>,</span>
-<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
-<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>        fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
-<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
-<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>abs_lo <span class="op">=</span> <span class="bu">min</span>(res_primary.ci_abs_low, res_strict.ci_abs_low) <span class="op">*</span> <span class="fl">100.0</span></span>
-<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a>abs_hi <span class="op">=</span> <span class="bu">max</span>(res_primary.ci_abs_high, res_strict.ci_abs_high, MDE_TARGET_ABS) <span class="op">*</span> <span class="fl">100.0</span></span>
-<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>abs_pad <span class="op">=</span> (abs_hi <span class="op">-</span> abs_lo) <span class="op">*</span> <span class="fl">0.22</span></span>
-<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a>ax0.set_title(<span class="st">"95% Confidence Interval — Absolute Conversion Difference (pp)"</span>, pad<span class="op">=</span><span class="dv">44</span>)</span>
-<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>ax0.set_xlabel(<span class="st">"Treatment − Control Conversion Rate (percentage points)"</span>)</span>
-<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>ax0.set_yticks([<span class="fl">0.25</span>, <span class="op">-</span><span class="fl">0.25</span>])</span>
-<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>ax0.set_yticklabels([<span class="st">"Primary"</span>, <span class="st">"Strict"</span>])</span>
-<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a>ax0.set_xlim(abs_lo <span class="op">-</span> abs_pad, abs_hi <span class="op">+</span> abs_pad)</span>
-<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a>ax0.set_ylim(<span class="op">-</span><span class="fl">0.62</span>, <span class="fl">0.72</span>)</span>
-<span id="cb10-51"><a href="#cb10-51" aria-hidden="true" tabindex="-1"></a>ax0_handles <span class="op">=</span> [</span>
-<span id="cb10-52"><a href="#cb10-52" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00 pp)"</span>),</span>
-<span id="cb10-53"><a href="#cb10-53" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"accent"</span>], linestyle<span class="op">=</span><span class="st">"-."</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>MDE_TARGET_ABS <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>),</span>
-<span id="cb10-54"><a href="#cb10-54" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"control"</span>], marker<span class="op">=</span><span class="st">"o"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Primary: </span><span class="sc">{</span>res_primary<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp"</span>),</span>
-<span id="cb10-55"><a href="#cb10-55" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"treatment"</span>], marker<span class="op">=</span><span class="st">"o"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Strict: </span><span class="sc">{</span>res_strict<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp"</span>),</span>
-<span id="cb10-56"><a href="#cb10-56" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb10-57"><a href="#cb10-57" aria-hidden="true" tabindex="-1"></a>ax0.legend(</span>
-<span id="cb10-58"><a href="#cb10-58" aria-hidden="true" tabindex="-1"></a>    handles<span class="op">=</span>ax0_handles,</span>
-<span id="cb10-59"><a href="#cb10-59" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
-<span id="cb10-60"><a href="#cb10-60" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
-<span id="cb10-61"><a href="#cb10-61" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">2</span>,</span>
-<span id="cb10-62"><a href="#cb10-62" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb10-63"><a href="#cb10-63" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
-<span id="cb10-64"><a href="#cb10-64" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-65"><a href="#cb10-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-66"><a href="#cb10-66" aria-hidden="true" tabindex="-1"></a><span class="co"># Bottom panel: Relative lift (%)</span></span>
-<span id="cb10-67"><a href="#cb10-67" aria-hidden="true" tabindex="-1"></a>ax1 <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb10-68"><a href="#cb10-68" aria-hidden="true" tabindex="-1"></a>ax1.axvline(<span class="fl">0.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00%)"</span>)</span>
-<span id="cb10-69"><a href="#cb10-69" aria-hidden="true" tabindex="-1"></a>ax1.axvline(</span>
-<span id="cb10-70"><a href="#cb10-70" aria-hidden="true" tabindex="-1"></a>    REL_TARGET <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb10-71"><a href="#cb10-71" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
-<span id="cb10-72"><a href="#cb10-72" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
-<span id="cb10-73"><a href="#cb10-73" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.6</span>,</span>
-<span id="cb10-74"><a href="#cb10-74" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>,</span>
-<span id="cb10-75"><a href="#cb10-75" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-76"><a href="#cb10-76" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, res, col, y_pos <span class="kw">in</span> policies:</span>
-<span id="cb10-77"><a href="#cb10-77" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> (res.ci_rel_high <span class="op">-</span> res.rel_lift) <span class="op">*</span> <span class="fl">100.0</span></span>
-<span id="cb10-78"><a href="#cb10-78" aria-hidden="true" tabindex="-1"></a>    ax1.errorbar(</span>
-<span id="cb10-79"><a href="#cb10-79" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span>res.rel_lift <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb10-80"><a href="#cb10-80" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span>y_pos,</span>
-<span id="cb10-81"><a href="#cb10-81" aria-hidden="true" tabindex="-1"></a>        xerr<span class="op">=</span>err,</span>
-<span id="cb10-82"><a href="#cb10-82" aria-hidden="true" tabindex="-1"></a>        fmt<span class="op">=</span><span class="st">"s"</span>,</span>
-<span id="cb10-83"><a href="#cb10-83" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
-<span id="cb10-84"><a href="#cb10-84" aria-hidden="true" tabindex="-1"></a>        ecolor<span class="op">=</span>col,</span>
-<span id="cb10-85"><a href="#cb10-85" aria-hidden="true" tabindex="-1"></a>        elinewidth<span class="op">=</span><span class="fl">2.8</span>,</span>
-<span id="cb10-86"><a href="#cb10-86" aria-hidden="true" tabindex="-1"></a>        capsize<span class="op">=</span><span class="dv">7</span>,</span>
-<span id="cb10-87"><a href="#cb10-87" aria-hidden="true" tabindex="-1"></a>        markersize<span class="op">=</span><span class="dv">8</span>,</span>
-<span id="cb10-88"><a href="#cb10-88" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>label<span class="sc">.</span>replace(<span class="bu">chr</span>(<span class="dv">10</span>), <span class="st">' '</span>)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>res<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>,</span>
-<span id="cb10-89"><a href="#cb10-89" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-90"><a href="#cb10-90" aria-hidden="true" tabindex="-1"></a>    ax1.text(</span>
-<span id="cb10-91"><a href="#cb10-91" aria-hidden="true" tabindex="-1"></a>        res.rel_lift <span class="op">*</span> <span class="fl">100.0</span>,</span>
-<span id="cb10-92"><a href="#cb10-92" aria-hidden="true" tabindex="-1"></a>        y_pos <span class="op">+</span> <span class="fl">0.14</span>,</span>
-<span id="cb10-93"><a href="#cb10-93" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>res<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">% [</span><span class="sc">{</span>res<span class="sc">.</span>ci_rel_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%, </span><span class="sc">{</span>res<span class="sc">.</span>ci_rel_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%]"</span>,</span>
-<span id="cb10-94"><a href="#cb10-94" aria-hidden="true" tabindex="-1"></a>        ha<span class="op">=</span><span class="st">"center"</span>,</span>
-<span id="cb10-95"><a href="#cb10-95" aria-hidden="true" tabindex="-1"></a>        va<span class="op">=</span><span class="st">"bottom"</span>,</span>
-<span id="cb10-96"><a href="#cb10-96" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
-<span id="cb10-97"><a href="#cb10-97" aria-hidden="true" tabindex="-1"></a>        fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
-<span id="cb10-98"><a href="#cb10-98" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
-<span id="cb10-99"><a href="#cb10-99" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-100"><a href="#cb10-100" aria-hidden="true" tabindex="-1"></a>rel_lo <span class="op">=</span> <span class="bu">min</span>(res_primary.ci_rel_low, res_strict.ci_rel_low) <span class="op">*</span> <span class="fl">100.0</span></span>
-<span id="cb10-101"><a href="#cb10-101" aria-hidden="true" tabindex="-1"></a>rel_hi <span class="op">=</span> <span class="bu">max</span>(res_primary.ci_rel_high, res_strict.ci_rel_high, REL_TARGET) <span class="op">*</span> <span class="fl">100.0</span></span>
-<span id="cb10-102"><a href="#cb10-102" aria-hidden="true" tabindex="-1"></a>rel_pad <span class="op">=</span> (rel_hi <span class="op">-</span> rel_lo) <span class="op">*</span> <span class="fl">0.22</span></span>
-<span id="cb10-103"><a href="#cb10-103" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"95% Confidence Interval — Relative Lift (Delta Method, %)"</span>, pad<span class="op">=</span><span class="dv">44</span>)</span>
-<span id="cb10-104"><a href="#cb10-104" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"Relative Change vs. Control (%)"</span>)</span>
-<span id="cb10-105"><a href="#cb10-105" aria-hidden="true" tabindex="-1"></a>ax1.set_yticks([<span class="fl">0.25</span>, <span class="op">-</span><span class="fl">0.25</span>])</span>
-<span id="cb10-106"><a href="#cb10-106" aria-hidden="true" tabindex="-1"></a>ax1.set_yticklabels([<span class="st">"Primary"</span>, <span class="st">"Strict"</span>])</span>
-<span id="cb10-107"><a href="#cb10-107" aria-hidden="true" tabindex="-1"></a>ax1.set_xlim(rel_lo <span class="op">-</span> rel_pad, rel_hi <span class="op">+</span> rel_pad)</span>
-<span id="cb10-108"><a href="#cb10-108" aria-hidden="true" tabindex="-1"></a>ax1.set_ylim(<span class="op">-</span><span class="fl">0.62</span>, <span class="fl">0.72</span>)</span>
-<span id="cb10-109"><a href="#cb10-109" aria-hidden="true" tabindex="-1"></a>ax1_handles <span class="op">=</span> [</span>
-<span id="cb10-110"><a href="#cb10-110" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00%)"</span>),</span>
-<span id="cb10-111"><a href="#cb10-111" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"accent"</span>], linestyle<span class="op">=</span><span class="st">"-."</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>),</span>
-<span id="cb10-112"><a href="#cb10-112" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"control"</span>], marker<span class="op">=</span><span class="st">"s"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Primary: </span><span class="sc">{</span>res_primary<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>),</span>
-<span id="cb10-113"><a href="#cb10-113" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"treatment"</span>], marker<span class="op">=</span><span class="st">"s"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Strict: </span><span class="sc">{</span>res_strict<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>),</span>
-<span id="cb10-114"><a href="#cb10-114" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb10-115"><a href="#cb10-115" aria-hidden="true" tabindex="-1"></a>ax1.legend(</span>
-<span id="cb10-116"><a href="#cb10-116" aria-hidden="true" tabindex="-1"></a>    handles<span class="op">=</span>ax1_handles,</span>
-<span id="cb10-117"><a href="#cb10-117" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
-<span id="cb10-118"><a href="#cb10-118" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
-<span id="cb10-119"><a href="#cb10-119" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">2</span>,</span>
-<span id="cb10-120"><a href="#cb10-120" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb10-121"><a href="#cb10-121" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
-<span id="cb10-122"><a href="#cb10-122" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-123"><a href="#cb10-123" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-124"><a href="#cb10-124" aria-hidden="true" tabindex="-1"></a>plt.tight_layout(h_pad<span class="op">=</span><span class="fl">2.2</span>)</span>
-<span id="cb10-125"><a href="#cb10-125" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">6.6</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>policies <span class="op">=</span> [</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Primary</span><span class="ch">\n</span><span class="st">(drop misaligned)"</span>, res_primary, COLORS[<span class="st">"control"</span>], <span class="fl">0.25</span>),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Strict</span><span class="ch">\n</span><span class="st">(exclude contaminated)"</span>, res_strict, COLORS[<span class="st">"treatment"</span>], <span class="op">-</span><span class="fl">0.25</span>),</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Top panel: Absolute difference (pp)</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>ax0 <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>ax0.axvline(<span class="fl">0.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00 pp)"</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>ax0.axvline(</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    MDE_TARGET_ABS <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.6</span>,</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>MDE_TARGET_ABS <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>,</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, res, col, y_pos <span class="kw">in</span> policies:</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> (res.ci_abs_high <span class="op">-</span> res.diff_abs) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    ax0.errorbar(</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span>res.diff_abs <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span>y_pos,</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>        xerr<span class="op">=</span>err,</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>        fmt<span class="op">=</span><span class="st">"o"</span>,</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>        ecolor<span class="op">=</span>col,</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>        elinewidth<span class="op">=</span><span class="fl">2.8</span>,</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>        capsize<span class="op">=</span><span class="dv">7</span>,</span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>        markersize<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>label<span class="sc">.</span>replace(<span class="bu">chr</span>(<span class="dv">10</span>), <span class="st">' '</span>)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>res<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp"</span>,</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>    ax0.text(</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>        res.diff_abs <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>        y_pos <span class="op">+</span> <span class="fl">0.14</span>,</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>res<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp [</span><span class="sc">{</span>res<span class="sc">.</span>ci_abs_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss">, </span><span class="sc">{</span>res<span class="sc">.</span>ci_abs_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss">]"</span>,</span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>        ha<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>        va<span class="op">=</span><span class="st">"bottom"</span>,</span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>        fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a>abs_lo <span class="op">=</span> <span class="bu">min</span>(res_primary.ci_abs_low, res_strict.ci_abs_low) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>abs_hi <span class="op">=</span> <span class="bu">max</span>(res_primary.ci_abs_high, res_strict.ci_abs_high, MDE_TARGET_ABS) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>abs_pad <span class="op">=</span> (abs_hi <span class="op">-</span> abs_lo) <span class="op">*</span> <span class="fl">0.22</span></span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>ax0.set_title(<span class="st">"95% Confidence Interval — Absolute Conversion Difference (pp)"</span>, pad<span class="op">=</span><span class="dv">44</span>)</span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a>ax0.set_xlabel(<span class="st">"Treatment − Control Conversion Rate (percentage points)"</span>)</span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a>ax0.set_yticks([<span class="fl">0.25</span>, <span class="op">-</span><span class="fl">0.25</span>])</span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a>ax0.set_yticklabels([<span class="st">"Primary"</span>, <span class="st">"Strict"</span>])</span>
+<span id="cb11-49"><a href="#cb11-49" aria-hidden="true" tabindex="-1"></a>ax0.set_xlim(abs_lo <span class="op">-</span> abs_pad, abs_hi <span class="op">+</span> abs_pad)</span>
+<span id="cb11-50"><a href="#cb11-50" aria-hidden="true" tabindex="-1"></a>ax0.set_ylim(<span class="op">-</span><span class="fl">0.62</span>, <span class="fl">0.72</span>)</span>
+<span id="cb11-51"><a href="#cb11-51" aria-hidden="true" tabindex="-1"></a>ax0_handles <span class="op">=</span> [</span>
+<span id="cb11-52"><a href="#cb11-52" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00 pp)"</span>),</span>
+<span id="cb11-53"><a href="#cb11-53" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"accent"</span>], linestyle<span class="op">=</span><span class="st">"-."</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>MDE_TARGET_ABS <span class="op">*</span> <span class="dv">100</span><span class="sc">:.3f}</span><span class="ss"> pp)"</span>),</span>
+<span id="cb11-54"><a href="#cb11-54" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"control"</span>], marker<span class="op">=</span><span class="st">"o"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Primary: </span><span class="sc">{</span>res_primary<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp"</span>),</span>
+<span id="cb11-55"><a href="#cb11-55" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"treatment"</span>], marker<span class="op">=</span><span class="st">"o"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Strict: </span><span class="sc">{</span>res_strict<span class="sc">.</span>diff_abs <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.3f}</span><span class="ss"> pp"</span>),</span>
+<span id="cb11-56"><a href="#cb11-56" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb11-57"><a href="#cb11-57" aria-hidden="true" tabindex="-1"></a>ax0.legend(</span>
+<span id="cb11-58"><a href="#cb11-58" aria-hidden="true" tabindex="-1"></a>    handles<span class="op">=</span>ax0_handles,</span>
+<span id="cb11-59"><a href="#cb11-59" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
+<span id="cb11-60"><a href="#cb11-60" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
+<span id="cb11-61"><a href="#cb11-61" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb11-62"><a href="#cb11-62" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb11-63"><a href="#cb11-63" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
+<span id="cb11-64"><a href="#cb11-64" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-65"><a href="#cb11-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-66"><a href="#cb11-66" aria-hidden="true" tabindex="-1"></a><span class="co"># Bottom panel: Relative lift (%)</span></span>
+<span id="cb11-67"><a href="#cb11-67" aria-hidden="true" tabindex="-1"></a>ax1 <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb11-68"><a href="#cb11-68" aria-hidden="true" tabindex="-1"></a>ax1.axvline(<span class="fl">0.0</span>, color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00%)"</span>)</span>
+<span id="cb11-69"><a href="#cb11-69" aria-hidden="true" tabindex="-1"></a>ax1.axvline(</span>
+<span id="cb11-70"><a href="#cb11-70" aria-hidden="true" tabindex="-1"></a>    REL_TARGET <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb11-71"><a href="#cb11-71" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>COLORS[<span class="st">"accent"</span>],</span>
+<span id="cb11-72"><a href="#cb11-72" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">"-."</span>,</span>
+<span id="cb11-73"><a href="#cb11-73" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.6</span>,</span>
+<span id="cb11-74"><a href="#cb11-74" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>,</span>
+<span id="cb11-75"><a href="#cb11-75" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-76"><a href="#cb11-76" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, res, col, y_pos <span class="kw">in</span> policies:</span>
+<span id="cb11-77"><a href="#cb11-77" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> (res.ci_rel_high <span class="op">-</span> res.rel_lift) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-78"><a href="#cb11-78" aria-hidden="true" tabindex="-1"></a>    ax1.errorbar(</span>
+<span id="cb11-79"><a href="#cb11-79" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span>res.rel_lift <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb11-80"><a href="#cb11-80" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span>y_pos,</span>
+<span id="cb11-81"><a href="#cb11-81" aria-hidden="true" tabindex="-1"></a>        xerr<span class="op">=</span>err,</span>
+<span id="cb11-82"><a href="#cb11-82" aria-hidden="true" tabindex="-1"></a>        fmt<span class="op">=</span><span class="st">"s"</span>,</span>
+<span id="cb11-83"><a href="#cb11-83" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
+<span id="cb11-84"><a href="#cb11-84" aria-hidden="true" tabindex="-1"></a>        ecolor<span class="op">=</span>col,</span>
+<span id="cb11-85"><a href="#cb11-85" aria-hidden="true" tabindex="-1"></a>        elinewidth<span class="op">=</span><span class="fl">2.8</span>,</span>
+<span id="cb11-86"><a href="#cb11-86" aria-hidden="true" tabindex="-1"></a>        capsize<span class="op">=</span><span class="dv">7</span>,</span>
+<span id="cb11-87"><a href="#cb11-87" aria-hidden="true" tabindex="-1"></a>        markersize<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb11-88"><a href="#cb11-88" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>label<span class="sc">.</span>replace(<span class="bu">chr</span>(<span class="dv">10</span>), <span class="st">' '</span>)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>res<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>,</span>
+<span id="cb11-89"><a href="#cb11-89" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb11-90"><a href="#cb11-90" aria-hidden="true" tabindex="-1"></a>    ax1.text(</span>
+<span id="cb11-91"><a href="#cb11-91" aria-hidden="true" tabindex="-1"></a>        res.rel_lift <span class="op">*</span> <span class="fl">100.0</span>,</span>
+<span id="cb11-92"><a href="#cb11-92" aria-hidden="true" tabindex="-1"></a>        y_pos <span class="op">+</span> <span class="fl">0.14</span>,</span>
+<span id="cb11-93"><a href="#cb11-93" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>res<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">% [</span><span class="sc">{</span>res<span class="sc">.</span>ci_rel_low <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%, </span><span class="sc">{</span>res<span class="sc">.</span>ci_rel_high <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%]"</span>,</span>
+<span id="cb11-94"><a href="#cb11-94" aria-hidden="true" tabindex="-1"></a>        ha<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb11-95"><a href="#cb11-95" aria-hidden="true" tabindex="-1"></a>        va<span class="op">=</span><span class="st">"bottom"</span>,</span>
+<span id="cb11-96"><a href="#cb11-96" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
+<span id="cb11-97"><a href="#cb11-97" aria-hidden="true" tabindex="-1"></a>        fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb11-98"><a href="#cb11-98" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>col,</span>
+<span id="cb11-99"><a href="#cb11-99" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb11-100"><a href="#cb11-100" aria-hidden="true" tabindex="-1"></a>rel_lo <span class="op">=</span> <span class="bu">min</span>(res_primary.ci_rel_low, res_strict.ci_rel_low) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-101"><a href="#cb11-101" aria-hidden="true" tabindex="-1"></a>rel_hi <span class="op">=</span> <span class="bu">max</span>(res_primary.ci_rel_high, res_strict.ci_rel_high, REL_TARGET) <span class="op">*</span> <span class="fl">100.0</span></span>
+<span id="cb11-102"><a href="#cb11-102" aria-hidden="true" tabindex="-1"></a>rel_pad <span class="op">=</span> (rel_hi <span class="op">-</span> rel_lo) <span class="op">*</span> <span class="fl">0.22</span></span>
+<span id="cb11-103"><a href="#cb11-103" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"95% Confidence Interval — Relative Lift (Delta Method, %)"</span>, pad<span class="op">=</span><span class="dv">44</span>)</span>
+<span id="cb11-104"><a href="#cb11-104" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"Relative Change vs. Control (%)"</span>)</span>
+<span id="cb11-105"><a href="#cb11-105" aria-hidden="true" tabindex="-1"></a>ax1.set_yticks([<span class="fl">0.25</span>, <span class="op">-</span><span class="fl">0.25</span>])</span>
+<span id="cb11-106"><a href="#cb11-106" aria-hidden="true" tabindex="-1"></a>ax1.set_yticklabels([<span class="st">"Primary"</span>, <span class="st">"Strict"</span>])</span>
+<span id="cb11-107"><a href="#cb11-107" aria-hidden="true" tabindex="-1"></a>ax1.set_xlim(rel_lo <span class="op">-</span> rel_pad, rel_hi <span class="op">+</span> rel_pad)</span>
+<span id="cb11-108"><a href="#cb11-108" aria-hidden="true" tabindex="-1"></a>ax1.set_ylim(<span class="op">-</span><span class="fl">0.62</span>, <span class="fl">0.72</span>)</span>
+<span id="cb11-109"><a href="#cb11-109" aria-hidden="true" tabindex="-1"></a>ax1_handles <span class="op">=</span> [</span>
+<span id="cb11-110"><a href="#cb11-110" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"bound"</span>], linestyle<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"No effect (0.00%)"</span>),</span>
+<span id="cb11-111"><a href="#cb11-111" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"accent"</span>], linestyle<span class="op">=</span><span class="st">"-."</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="ss">f"Target (+</span><span class="sc">{</span>REL_TARGET <span class="op">*</span> <span class="dv">100</span><span class="sc">:.2f}</span><span class="ss">% rel)"</span>),</span>
+<span id="cb11-112"><a href="#cb11-112" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"control"</span>], marker<span class="op">=</span><span class="st">"s"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Primary: </span><span class="sc">{</span>res_primary<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>),</span>
+<span id="cb11-113"><a href="#cb11-113" aria-hidden="true" tabindex="-1"></a>    Line2D([<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>COLORS[<span class="st">"treatment"</span>], marker<span class="op">=</span><span class="st">"s"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, markersize<span class="op">=</span><span class="dv">7</span>, label<span class="op">=</span><span class="ss">f"Strict: </span><span class="sc">{</span>res_strict<span class="sc">.</span>rel_lift <span class="op">*</span> <span class="dv">100</span><span class="sc">:+.2f}</span><span class="ss">%"</span>),</span>
+<span id="cb11-114"><a href="#cb11-114" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb11-115"><a href="#cb11-115" aria-hidden="true" tabindex="-1"></a>ax1.legend(</span>
+<span id="cb11-116"><a href="#cb11-116" aria-hidden="true" tabindex="-1"></a>    handles<span class="op">=</span>ax1_handles,</span>
+<span id="cb11-117"><a href="#cb11-117" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
+<span id="cb11-118"><a href="#cb11-118" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">1.01</span>),</span>
+<span id="cb11-119"><a href="#cb11-119" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb11-120"><a href="#cb11-120" aria-hidden="true" tabindex="-1"></a>    frameon<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb11-121"><a href="#cb11-121" aria-hidden="true" tabindex="-1"></a>    fontsize<span class="op">=</span><span class="fl">8.8</span>,</span>
+<span id="cb11-122"><a href="#cb11-122" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-123"><a href="#cb11-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-124"><a href="#cb11-124" aria-hidden="true" tabindex="-1"></a>plt.tight_layout(h_pad<span class="op">=</span><span class="fl">2.2</span>)</span>
+<span id="cb11-125"><a href="#cb11-125" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="webpage_conversion_analysis_files/figure-html/cell-12-output-1.png" width="962" height="617" class="figure-img"></p>
+<p><img src="webpage_conversion_analysis_files/figure-html/cell-13-output-1.png" width="962" height="617" class="figure-img"></p>
 <figcaption>Point estimates and 95% confidence intervals under both cleaning policies in absolute percentage points (top) and Delta-method relative lift (bottom), compared against zero effect and the stated +0.35% relative target.</figcaption>
 </figure>
 </div>
@@ -1167,7 +1251,8 @@ window.Quarto = {
 <li><strong>Fixed-horizon <span class="math inline">\(z\)</span>-test &amp; unit-of-analysis boundaries:</strong> The pooled <span class="math inline">\(z\)</span>-test and Delta-method CI above assume a <strong>fixed, pre-specified horizon</strong> and independent user-level observations—which hold here specifically because post-deduplication <code>Unit of Diversion = Unit of Analysis</code> (<code>user_id</code>). Monitoring this test repeatedly and stopping on <span class="math inline">\(p &lt; 0.05\)</span> breaks Type I error control; if early stopping is required, teams must commit to either a pre-specified Group Sequential Testing / Lan-DeMets <span class="math inline">\(\alpha\)</span>-spending schedule (which still breaks under data-dependent peeking) or an always-valid inference framework (e.g., mSPRT / confidence sequences). Likewise, if future experiments evaluate visit- or pageview-level ratio metrics (e.g., CTR or revenue per session) while diverting by <code>user_id</code>, analytical Binomial SEs will understate variance and teams must switch to cluster-robust / Delta-method ratio-of-sums SEs or empirical A/A variance estimation.</li>
 <li><strong>Delta-method relative CI validity:</strong> First-order Delta-method intervals for <span class="math inline">\(\hat{p}_T / \hat{p}_C - 1\)</span> rely on the denominator <span class="math inline">\(\hat{p}_C\)</span> having a small coefficient of variation (<span class="math inline">\(\text{SE}(\hat{p}_C)/\hat{p}_C \ll 1\)</span>). Here <span class="math inline">\(\text{SE}(\hat{p}_C)/\hat{p}_C =\)</span> 0.0071, which is why the 50,000-trial simulation confirms near-nominal 95.13% coverage. On sparse conversion rates or small traffic slices, Fieller’s theorem or bootstrap intervals are preferable.</li>
 <li><strong>Upstream telemetry before post-hoc filtering:</strong> Post-hoc dropping of misaligned rows is an emergency diagnostic, not a substitute for clean bucketing. Because 1.32% of rows were misaligned across every day of the run—and 864 contaminated users had conflicting outcomes across records—engineering should audit assignment-to-render routing (e.g., cache/CDN page serving or cookie-reset race conditions) before the next experiment.</li>
-<li><strong>Right-sizing MDE vs.&nbsp;variance reduction:</strong> At ~13,208 daily users, a 3-week experiment can reliably detect lifts around <strong>+2.83% relative</strong> (+0.340 pp). Detecting smaller incremental UX changes requires either running higher-impact design iterations or applying pre-experiment covariate adjustment (e.g., CUPED / regression adjustment) where pre-period user activity is predictive of conversion.</li>
+<li><strong>Right-sizing MDE vs.&nbsp;variance reduction:</strong> At ~13,208 daily users, a 22.0-day (3.1-week) experiment can reliably detect lifts around <strong>+2.83% relative</strong> (+0.340 pp). Detecting smaller incremental UX changes requires either running higher-impact design iterations or applying pre-experiment covariate adjustment (e.g., CUPED / regression adjustment) where pre-period user activity is predictive of conversion.</li>
+<li><strong>Non-inferiority boundary:</strong> Failing to reject superiority (<code>p =</code> 0.1899) does <strong>not</strong> certify <code>new_page</code> as safe to ship for infrastructure cleanup; at two-sided 95% confidence (one-sided <span class="math inline">\(\alpha = 0.025\)</span>), the observed interval [-3.26%, +0.64%] only establishes non-inferiority for degradation margins wider than <strong>3.26% relative</strong> (see <a href="../02_non_inferiority_testing/non_inferiority_testing.qmd"><code>02_non_inferiority_testing/</code></a>).</li>
 </ul>
 </section>
 

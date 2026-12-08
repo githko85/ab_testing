@@ -289,10 +289,11 @@ def srm_chi_square_test(
 
 def daily_integrity_summary(df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate daily raw traffic, arm balance, misalignment rate, and conversion rate."""
-    parsed_ts = pd.to_datetime(df["timestamp"])
-    working = df.assign(
-        date=parsed_ts.dt.floor("D"),
-        misaligned=~alignment_mask(df),
+    parsed_ts = pd.to_datetime(df["timestamp"], errors="coerce")
+    valid_mask = parsed_ts.notna()
+    working = df.loc[valid_mask].assign(
+        date=parsed_ts.loc[valid_mask].dt.floor("D"),
+        misaligned=~alignment_mask(df.loc[valid_mask]),
     )
     daily = (
         working.groupby("date", as_index=False)
@@ -309,3 +310,67 @@ def daily_integrity_summary(df: pd.DataFrame) -> pd.DataFrame:
     daily["misaligned_pct"] = daily["misaligned_rows"] / daily["total_rows"] * 100.0
     daily["treatment_share_pct"] = daily["treatment_rows"] / daily["total_rows"] * 100.0
     return daily
+
+
+def daily_srm_and_stability(
+    cleaned_df: pd.DataFrame,
+    expected_treatment_share: float = 0.5,
+    alpha: float = 0.01,
+) -> pd.DataFrame:
+    """Compute daily SRM chi-square p-values with Benjamini-Hochberg FDR and conversion lift."""
+    if not (0.0 < expected_treatment_share < 1.0):
+        raise ValueError("expected_treatment_share must lie strictly between 0 and 1.")
+    if not (0.0 < alpha < 1.0):
+        raise ValueError("alpha must lie strictly between 0 and 1.")
+
+    ts_col = cleaned_df["ts"] if "ts" in cleaned_df.columns else pd.to_datetime(
+        cleaned_df["timestamp"], errors="coerce"
+    )
+    valid = ts_col.notna()
+    working = cleaned_df.loc[valid].assign(date=ts_col.loc[valid].dt.floor("D"))
+
+    rows = []
+    for dt, grp in working.groupby("date", sort=True):
+        ctrl = grp.loc[grp["group"] == "control", "converted"]
+        trt = grp.loc[grp["group"] == "treatment", "converted"]
+        n_c, n_t = int(len(ctrl)), int(len(trt))
+        n_tot = n_c + n_t
+        if n_tot == 0:
+            continue
+        srm = srm_chi_square_test(n_c, n_t, expected_treatment_share=expected_treatment_share)
+        p_c = float(ctrl.mean()) if n_c > 0 else np.nan
+        p_t = float(trt.mean()) if n_t > 0 else np.nan
+        diff_abs = p_t - p_c
+        rel_lift = diff_abs / p_c if (p_c > 0.0 and not np.isnan(p_c)) else np.nan
+        se_diff = (
+            float(np.sqrt(p_c * (1.0 - p_c) / n_c + p_t * (1.0 - p_t) / n_t))
+            if (n_c > 0 and n_t > 0)
+            else np.nan
+        )
+        rows.append(
+            {
+                "date": dt,
+                "n_control": n_c,
+                "n_treatment": n_t,
+                "n_total": n_tot,
+                "treatment_share_pct": srm.observed_treatment_share * 100.0,
+                "p_control": p_c,
+                "p_treatment": p_t,
+                "diff_abs": diff_abs,
+                "rel_lift": rel_lift,
+                "se_diff": se_diff,
+                "srm_chi2": srm.chi2_stat,
+                "srm_p_value": srm.p_value,
+            }
+        )
+
+    out = pd.DataFrame(rows)
+    if len(out) == 0:
+        return out
+
+    q_vals = stats.false_discovery_control(out["srm_p_value"].to_numpy(dtype=float), method="bh")
+    out["srm_q_value_bh"] = q_vals
+    out["srm_alert_bh"] = out["srm_q_value_bh"] < alpha
+    median_vol = float(out["n_total"].median())
+    out["is_partial_day"] = out["n_total"] < (0.5 * median_vol)
+    return out

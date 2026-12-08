@@ -40,6 +40,7 @@ from ab_testing.integrity import (
     audit_assignment_integrity,
     clean_experiment_data,
     daily_integrity_summary,
+    daily_srm_and_stability,
     srm_chi_square_test,
 )
 
@@ -91,6 +92,14 @@ xc_s, nc_s, xt_s, nt_s = summarize_arm_counts(strict_clean.data)
 
 srm_primary = srm_chi_square_test(nc_p, nt_p, expected_treatment_share=0.5)
 srm_strict = srm_chi_square_test(nc_s, nt_s, expected_treatment_share=0.5)
+daily_srm = daily_srm_and_stability(
+    primary_clean.data, expected_treatment_share=0.5, alpha=SRM_ALPHA
+)
+min_daily_srm_p = float(daily_srm["srm_p_value"].min())
+min_daily_srm_q = float(daily_srm["srm_q_value_bh"].min())
+n_srm_alerts_bh = int(daily_srm["srm_alert_bh"].sum())
+n_partial_days = int(daily_srm["is_partial_day"].sum())
+elapsed_weeks = audit.elapsed_days / 7.0
 
 res_primary = two_proportion_z_test(xc_p, nc_p, xt_p, nt_p, alpha=ALPHA)
 res_strict = two_proportion_z_test(xc_s, nc_s, xt_s, nt_s, alpha=ALPHA)
@@ -148,7 +157,7 @@ mc_h1_mde80 = simulate_two_proportion_calibration(
 - **No conversion lift detected:** Across `{python} f"{srm_primary.n_total:,}"` cleaned unique users (`{python} f"{audit.elapsed_days:.1f}"` days), `new_page` converted at **`{python} f"{res_primary.p_treatment * 100:.2f}%"`** versus **`{python} f"{res_primary.p_control * 100:.2f}%"`** for `old_page`—an observed difference of **`{python} f"{res_primary.diff_abs * 100:+.3f}"` pp** (**`{python} f"{res_primary.rel_lift * 100:+.2f}%"` relative**; two-sided $z =$ `{python} f"{res_primary.z_stat:+.3f}"`, $p =$ `{python} f"{res_primary.p_value_two_sided:.4f}"`). Both the absolute 95% CI (**`{python} f"[{res_primary.ci_abs_low * 100:+.3f}, {res_primary.ci_abs_high * 100:+.3f}]"` pp**) and the Delta-method relative 95% CI (**`{python} f"[{res_primary.ci_rel_low * 100:+.2f}%, {res_primary.ci_rel_high * 100:+.2f}%]"`**) comfortably span zero.
 - **Robust to contamination-exclusion sensitivity:** Excluding all `{python} f"{audit.n_contaminated_users:,}"` users who ever logged a misaligned record yields virtually identical inference (`{python} f"{res_strict.rel_lift * 100:+.2f}%"` relative, 95% CI `{python} f"[{res_strict.ci_rel_low * 100:+.2f}%, {res_strict.ci_rel_high * 100:+.2f}%]"`, $p =$ `{python} f"{res_strict.p_value_two_sided:.4f}"`).
 - **Randomization passed SRM, but telemetry has a persistent bug:** Cleaned assignment splits show no Sample Ratio Mismatch ($\chi^2 =$ `{python} f"{srm_primary.chi2_stat:.4f}"`, $p =$ `{python} f"{srm_primary.p_value:.4f}"`), yet `{python} f"{audit.pct_misaligned:.2f}%"` of raw logs (`{python} f"{audit.n_misaligned_total:,}"` rows) mismatched `group` and `landing_page` every single day of the run and require an upstream engineering fix.
-- **The `+0.35%` relative target was severely underpowered:** Detecting a `{python} f"+{REL_TARGET * 100:.2f}%"` relative lift (`{python} f"+{MDE_TARGET_ABS * 100:.3f}"` pp over a `{python} f"{P0 * 100:.0f}%"` baseline) at `{python} f"{TARGET_POWER * 100:.0f}%"` power requires **`{python} f"{n_req_total / 1e6:.2f}M"` total users** (`{python} f"~{days_needed_target / 365.25:.1f}"` years at `{python} f"{daily_clean_users:,.0f}"` users/day). This sample achieved only **`{python} f"{achieved_power_target * 100:.1f}%"`** asymptotic power (`{python} f"{mc_h1_target.empirical_reject_rate * 100:.1f}%"` in `{python} f"{N_SIMS:,}"` Monte Carlo trials), whereas `{python} f"{TARGET_POWER * 100:.0f}%"` power is reached at **`{python} f"+{mde_80_rel * 100:.2f}%"` relative** (`{python} f"+{mde_80_abs * 100:.3f}"` pp).
+- **The `{python} f"+{REL_TARGET * 100:.2f}%"` relative target was severely underpowered:** Detecting a `{python} f"+{REL_TARGET * 100:.2f}%"` relative lift (`{python} f"+{MDE_TARGET_ABS * 100:.3f}"` pp over a `{python} f"{P0 * 100:.0f}%"` baseline) at `{python} f"{TARGET_POWER * 100:.0f}%"` power requires **`{python} f"{n_req_total / 1e6:.2f}M"` total users** (`{python} f"~{days_needed_target / 365.25:.1f}"` years at `{python} f"{daily_clean_users:,.0f}"` users/day). This sample achieved only **`{python} f"{achieved_power_target * 100:.1f}%"`** asymptotic power (`{python} f"{mc_h1_target.empirical_reject_rate * 100:.1f}%"` in `{python} f"{N_SIMS:,}"` Monte Carlo trials), whereas `{python} f"{TARGET_POWER * 100:.0f}%"` power is reached at **`{python} f"+{mde_80_rel * 100:.2f}%"` relative** (`{python} f"+{mde_80_abs * 100:.3f}"` pp).
 
 ```{python}
 #| fig-cap: "Headline 95% confidence interval for the relative conversion lift (Delta method, primary cleaned sample) compared against zero effect and the desired +0.35% relative lift target."
@@ -468,6 +477,82 @@ srm_df = pd.DataFrame(
     }
 )
 style_table(srm_df)
+```
+
+#### Daily SRM (Benjamini–Hochberg FDR) & Temporal Stability
+
+Aggregate SRM can mask opposing day-level traffic imbalances. Testing every calendar day (`{python} len(daily_srm)` days, including `{python} n_partial_days` partial boundary days) with **Benjamini–Hochberg FDR control** at $q <$ `{python} f"{SRM_ALPHA}"` confirms **zero daily SRM alerts** (`{python} n_srm_alerts_bh` alerts; minimum raw daily $p =$ `{python} f"{min_daily_srm_p:.4f}"`, minimum BH-adjusted $q =$ `{python} f"{min_daily_srm_q:.4f}"`), and daily conversion differences fluctuate stably around zero without novelty decay:
+
+```{python}
+#| code-summary: "Show daily SRM and temporal conversion stability chart code"
+#| fig-cap: "Top: Daily cleaned treatment share and Benjamini–Hochberg FDR SRM status across all 23 calendar days (shaded markers indicate partial boundary days). Bottom: Daily absolute conversion difference (new_page − old_page) with ±95% Wald CIs showing no directional trend or novelty effect."
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10.2, 6.2), sharex=True)
+
+full_mask = ~daily_srm["is_partial_day"]
+part_mask = daily_srm["is_partial_day"]
+
+ax1.axhline(50.0, color=COLORS["bound"], linestyle="--", linewidth=1.4, label="Expected 50.0% split")
+ax1.plot(daily_srm["date"], daily_srm["treatment_share_pct"], color=COLORS["control"], lw=1.8, alpha=0.85)
+ax1.scatter(
+    daily_srm.loc[full_mask, "date"],
+    daily_srm.loc[full_mask, "treatment_share_pct"],
+    color=COLORS["control"],
+    s=42,
+    zorder=4,
+    label="Full day (BH-FDR SRM pass)",
+)
+ax1.scatter(
+    daily_srm.loc[part_mask, "date"],
+    daily_srm.loc[part_mask, "treatment_share_pct"],
+    facecolors="white",
+    edgecolors=COLORS["treatment"],
+    s=54,
+    linewidths=1.8,
+    zorder=5,
+    label="Partial boundary day (<50% median volume)",
+)
+ax1.set_ylabel("Treatment Share (%)")
+ax1.set_ylim(47.5, 52.5)
+ax1.set_title(
+    f"Daily SRM & Conversion Stability ({n_srm_alerts_bh} BH-FDR Alerts; Min Daily q = {min_daily_srm_q:.3f})",
+    fontsize=12.0,
+    fontweight="bold",
+    pad=28,
+)
+ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=False, fontsize=8.4)
+sns.despine(ax=ax1)
+
+z_95 = res_primary.z_crit
+ax2.axhline(0.0, color=COLORS["bound"], linestyle="--", linewidth=1.4, label="No difference (0.0 pp)")
+ax2.axhline(
+    res_primary.diff_abs * 100.0,
+    color=COLORS["treatment"],
+    linestyle="-.",
+    linewidth=1.5,
+    label=f"Pooled lift ({res_primary.diff_abs * 100:+.3f} pp)",
+)
+ax2.errorbar(
+    daily_srm["date"],
+    daily_srm["diff_abs"] * 100.0,
+    yerr=z_95 * daily_srm["se_diff"] * 100.0,
+    fmt="o",
+    color=COLORS["accent"],
+    ecolor=COLORS["muted"],
+    elinewidth=1.4,
+    capsize=3,
+    markersize=5.5,
+    zorder=4,
+    label="Daily lift (±95% Wald CI)",
+)
+ax2.set_ylabel("Daily Lift (pp)")
+ax2.set_xlabel("Calendar Date (UTC)")
+ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
+ax2.set_ylim(-2.6, 3.0)
+ax2.legend(loc="upper right", frameon=True, fontsize=8.4)
+sns.despine(ax=ax2)
+
+plt.tight_layout()
+plt.show()
 ```
 
 ---
@@ -823,4 +908,5 @@ Both policies agree closely: the point estimate trends negative (`{python} f"{re
 - **Fixed-horizon $z$-test & unit-of-analysis boundaries:** The pooled $z$-test and Delta-method CI above assume a **fixed, pre-specified horizon** and independent user-level observations—which hold here specifically because post-deduplication `Unit of Diversion = Unit of Analysis` (`user_id`). Monitoring this test repeatedly and stopping on $p < 0.05$ breaks Type I error control; if early stopping is required, teams must commit to either a pre-specified Group Sequential Testing / Lan-DeMets $\alpha$-spending schedule (which still breaks under data-dependent peeking) or an always-valid inference framework (e.g., mSPRT / confidence sequences). Likewise, if future experiments evaluate visit- or pageview-level ratio metrics (e.g., CTR or revenue per session) while diverting by `user_id`, analytical Binomial SEs will understate variance and teams must switch to cluster-robust / Delta-method ratio-of-sums SEs or empirical A/A variance estimation.
 - **Delta-method relative CI validity:** First-order Delta-method intervals for $\hat{p}_T / \hat{p}_C - 1$ rely on the denominator $\hat{p}_C$ having a small coefficient of variation ($\text{SE}(\hat{p}_C)/\hat{p}_C \ll 1$). Here $\text{SE}(\hat{p}_C)/\hat{p}_C =$ `{python} f"{(np.sqrt(res_primary.p_control * (1 - res_primary.p_control) / res_primary.n_control) / res_primary.p_control):.4f}"`, which is why the `{python} f"{N_SIMS:,}"`-trial simulation confirms near-nominal `{python} f"{mc_h0.delta_ci_coverage * 100:.2f}%"` coverage. On sparse conversion rates or small traffic slices, Fieller's theorem or bootstrap intervals are preferable.
 - **Upstream telemetry before post-hoc filtering:** Post-hoc dropping of misaligned rows is an emergency diagnostic, not a substitute for clean bucketing. Because `{python} f"{audit.pct_misaligned:.2f}%"` of rows were misaligned across every day of the run—and `{python} f"{audit.n_conflicting_outcomes:,}"` contaminated users had conflicting outcomes across records—engineering should audit assignment-to-render routing (e.g., cache/CDN page serving or cookie-reset race conditions) before the next experiment.
-- **Right-sizing MDE vs. variance reduction:** At `{python} f"~{daily_clean_users:,.0f}"` daily users, a 3-week experiment can reliably detect lifts around **`{python} f"+{mde_80_rel * 100:.2f}%"` relative** (`{python} f"+{mde_80_abs * 100:.3f}"` pp). Detecting smaller incremental UX changes requires either running higher-impact design iterations or applying pre-experiment covariate adjustment (e.g., CUPED / regression adjustment) where pre-period user activity is predictive of conversion.
+- **Right-sizing MDE vs. variance reduction:** At `{python} f"~{daily_clean_users:,.0f}"` daily users, a `{python} f"{audit.elapsed_days:.1f}"`-day (`{python} f"{elapsed_weeks:.1f}"`-week) experiment can reliably detect lifts around **`{python} f"+{mde_80_rel * 100:.2f}%"` relative** (`{python} f"+{mde_80_abs * 100:.3f}"` pp). Detecting smaller incremental UX changes requires either running higher-impact design iterations or applying pre-experiment covariate adjustment (e.g., CUPED / regression adjustment) where pre-period user activity is predictive of conversion.
+- **Non-inferiority boundary:** Failing to reject superiority (`p =` `{python} f"{res_primary.p_value_two_sided:.4f}"`) does **not** certify `new_page` as safe to ship for infrastructure cleanup; at two-sided 95% confidence (one-sided $\alpha = 0.025$), the observed interval `{python} f"[{res_primary.ci_rel_low * 100:+.2f}%, {res_primary.ci_rel_high * 100:+.2f}%]"` only establishes non-inferiority for degradation margins wider than **`{python} f"{abs(res_primary.ci_rel_low) * 100:.2f}%"` relative** (see [`02_non_inferiority_testing/`](../02_non_inferiority_testing/non_inferiority_testing.qmd)).

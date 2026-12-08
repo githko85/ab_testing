@@ -5,7 +5,11 @@ from scipy import stats
 
 from ab_testing.estimators import (
     detectable_mde,
+    non_inferiority_power,
+    non_inferiority_sample_size,
+    non_inferiority_z_test,
     required_sample_size_per_arm,
+    simulate_non_inferiority_calibration,
     simulate_two_proportion_calibration,
     two_proportion_z_test,
     two_sided_power,
@@ -112,3 +116,73 @@ def test_unbalanced_arm_asymptotic_and_mc_power() -> None:
     )
     assert abs(res.empirical_reject_rate - res.asymptotic_rate) < 0.008
     assert res.coverage_ci_low <= (1.0 - ALPHA) <= res.coverage_ci_high
+
+
+def test_non_inferiority_duality_and_sizing() -> None:
+    """One-sided non-inferiority rejection is algebraically identical to (1 - 2*alpha) CI > -delta."""
+    margin_abs = 0.005  # 0.50 pp acceptable degradation margin
+    res_pass = non_inferiority_z_test(
+        x_control=12_000,
+        n_control=100_000,
+        x_treatment=11_950,
+        n_treatment=100_000,
+        margin_abs=margin_abs,
+        alpha=ALPHA,
+    )
+    assert res_pass.is_non_inferior
+    assert res_pass.p_value_one_sided < ALPHA
+    assert res_pass.ci_equiv_abs_low > -margin_abs
+    assert res_pass.lower_bound_abs == pytest.approx(res_pass.ci_equiv_abs_low, abs=1e-15)
+
+    # Failing to reject superiority on webpage conversion counts does NOT prove NI at delta = 2% rel
+    res_fail = non_inferiority_z_test(
+        x_control=17_489,
+        n_control=145_274,
+        x_treatment=17_264,
+        n_treatment=145_310,
+        margin_abs=0.12 * 0.02,
+        alpha=0.025,  # equivalent to two-sided 95% CI lower bound > -delta
+    )
+    assert not res_fail.is_non_inferior
+    assert res_fail.p_value_one_sided >= 0.025
+    assert res_fail.ci_equiv_abs_low <= -0.12 * 0.02
+
+    # Power and sample size round-trip
+    n_req = non_inferiority_sample_size(P0, margin_abs, true_diff=0.0, alpha=ALPHA, power=0.80)
+    assert non_inferiority_power(P0, margin_abs, n_req, true_diff=0.0, alpha=ALPHA) == pytest.approx(
+        0.80, abs=1e-6
+    )
+
+
+def test_non_inferiority_monte_carlo_calibration() -> None:
+    """50,000-trial MC verifies Type I error at H0 boundary (-delta) and power at H1 (0)."""
+    margin_abs = 0.006
+    n_req = int(round(non_inferiority_sample_size(P0, margin_abs, true_diff=0.0, alpha=ALPHA, power=0.80)))
+
+    # Boundary H0: true_diff = -margin_abs -> Type I error == alpha
+    h0 = simulate_non_inferiority_calibration(
+        n_sims=N_SIMS,
+        n_control=n_req,
+        n_treatment=n_req,
+        p_control=P0,
+        margin_abs=margin_abs,
+        true_diff=-margin_abs,
+        alpha=ALPHA,
+        seed=SEED + 20,
+    )
+    assert h0.reject_ci_low <= ALPHA <= h0.reject_ci_high
+    assert h0.coverage_ci_low <= (1.0 - ALPHA) <= h0.coverage_ci_high
+
+    # H1: true_diff = 0.0 (neutral migration) -> power == 80%
+    h1 = simulate_non_inferiority_calibration(
+        n_sims=N_SIMS,
+        n_control=n_req,
+        n_treatment=n_req,
+        p_control=P0,
+        margin_abs=margin_abs,
+        true_diff=0.0,
+        alpha=ALPHA,
+        seed=SEED + 21,
+    )
+    assert abs(h1.empirical_reject_rate - 0.80) < 0.008
+    assert abs(h1.lower_bound_coverage - (1.0 - ALPHA)) < 0.005

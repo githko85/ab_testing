@@ -11,10 +11,11 @@ from ab_testing.integrity import (
     audit_assignment_integrity,
     clean_experiment_data,
     daily_integrity_summary,
+    daily_srm_and_stability,
     srm_chi_square_test,
 )
 
-DATA_PATH = Path(__file__).resolve().parents[1] / "01_webpage_conversion_test" / "ab_data.csv" / "ab_data.csv"
+DATA_PATH = Path(__file__).resolve().parents[1] / "03_webpage_conversion_test" / "ab_data.csv" / "ab_data.csv"
 
 
 def _synthetic_raw_df() -> pd.DataFrame:
@@ -135,3 +136,34 @@ def test_webpage_dataset_integrity_invariants() -> None:
     daily = daily_integrity_summary(raw)
     assert len(daily) == audit.n_calendar_dates
     assert (daily["misaligned_rows"] > 0).all()
+
+    daily_srm = daily_srm_and_stability(primary.data, alpha=0.01)
+    assert len(daily_srm) == audit.n_calendar_dates
+    assert not daily_srm["srm_alert_bh"].any()
+
+
+def test_daily_srm_bh_fdr_and_timestamp_coercion() -> None:
+    """daily_srm_and_stability catches an injected single-day SRM breach under BH-FDR."""
+    rows = []
+    uid = 1
+    for day in range(1, 6):
+        n_c = 1_000
+        n_t = 1_300 if day == 3 else 1_000
+        ts = f"2024-01-0{day} 12:00:00"
+        for _ in range(n_c):
+            rows.append((uid, ts, "control", "old_page", 0))
+            uid += 1
+        for _ in range(n_t):
+            rows.append((uid, ts, "treatment", "new_page", 0))
+            uid += 1
+    # Add one corrupted timestamp row to verify coerce handling
+    rows.append((uid, "not-a-timestamp", "control", "old_page", 0))
+    df = pd.DataFrame(rows, columns=["user_id", "timestamp", "group", "landing_page", "converted"])
+
+    summary = daily_integrity_summary(df)
+    assert len(summary) == 5
+
+    srm_df = daily_srm_and_stability(df, alpha=0.01)
+    assert len(srm_df) == 5
+    alerts = srm_df.loc[srm_df["srm_alert_bh"], "date"].dt.day.tolist()
+    assert alerts == [3]

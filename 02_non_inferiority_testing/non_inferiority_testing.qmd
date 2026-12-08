@@ -1,0 +1,402 @@
+---
+title: "Non-Inferiority Testing & Launch Guardrails"
+subtitle: "Hypothesis Framing, Confidence Interval Duality, Margin Sizing, and Sequential Guardrail Trade-Offs"
+author: "Andrew Johnson"
+date: last-modified
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    number-sections: false
+    code-fold: true
+    code-summary: "Show code"
+    embed-resources: false
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+
+from ab_testing.estimators import (
+    non_inferiority_power,
+    non_inferiority_sample_size,
+    non_inferiority_z_test,
+    simulate_non_inferiority_calibration,
+    two_proportion_z_test,
+)
+from ab_testing.sequential import (
+    simulate_sequential_ab,
+    solve_one_sided_obf_boundaries,
+)
+
+sns.set_theme(style="whitegrid", context="notebook")
+COLORS = {
+    "pass": "#2a9d8f",
+    "fail": "#d62828",
+    "warn": "#e76f51",
+    "control": "#2b5c8f",
+    "bound": "#1d2d44",
+    "neutral": "#6c757d",
+}
+
+def style_table(df: pd.DataFrame):
+    return df.style.hide(axis="index").set_table_attributes('class="table table-sm table-striped"')
+
+# Single source of truth for non-inferiority design & calibration parameters
+SEED = 42
+N_SIMS = 50_000
+P0 = 0.12
+ALPHA_ONE_SIDED = 0.05  # Equivalent to two-sided 90% CI lower bound > -delta
+ALPHA_STRICT = 0.025    # Equivalent to two-sided 95% CI lower bound > -delta
+TARGET_POWER = 0.80
+MARGIN_REL = 0.05       # 5% relative degradation margin (-0.60 pp on 12% baseline)
+MARGIN_ABS = P0 * MARGIN_REL
+
+# Required sample size under neutral migration (true_diff = 0)
+n_req_ni = int(
+    round(
+        non_inferiority_sample_size(
+            P0, MARGIN_ABS, true_diff=0.0, alpha=ALPHA_ONE_SIDED, power=TARGET_POWER
+        )
+    )
+)
+n_req_strict = int(
+    round(
+        non_inferiority_sample_size(
+            P0, MARGIN_ABS, true_diff=0.0, alpha=ALPHA_STRICT, power=TARGET_POWER
+        )
+    )
+)
+
+# 50,000-trial MC calibration at H0 boundary (-delta) and H1 (neutral 0, slight -0.2*delta)
+cal_h0 = simulate_non_inferiority_calibration(
+    n_sims=N_SIMS,
+    n_control=n_req_ni,
+    n_treatment=n_req_ni,
+    p_control=P0,
+    margin_abs=MARGIN_ABS,
+    true_diff=-MARGIN_ABS,
+    alpha=ALPHA_ONE_SIDED,
+    seed=SEED,
+)
+cal_h1_neutral = simulate_non_inferiority_calibration(
+    n_sims=N_SIMS,
+    n_control=n_req_ni,
+    n_treatment=n_req_ni,
+    p_control=P0,
+    margin_abs=MARGIN_ABS,
+    true_diff=0.0,
+    alpha=ALPHA_ONE_SIDED,
+    seed=SEED + 1,
+)
+cal_h1_slight_deg = simulate_non_inferiority_calibration(
+    n_sims=N_SIMS,
+    n_control=n_req_ni,
+    n_treatment=n_req_ni,
+    p_control=P0,
+    margin_abs=MARGIN_ABS,
+    true_diff=-0.2 * MARGIN_ABS,
+    alpha=ALPHA_ONE_SIDED,
+    seed=SEED + 2,
+)
+
+# Connect directly to the Webpage Conversion Experiment observed counts
+# (17,489 / 145,274 control vs. 17,264 / 145,310 treatment)
+web_sup = two_proportion_z_test(17_489, 145_274, 17_264, 145_310, alpha=0.05)
+web_ni_2pct = non_inferiority_z_test(
+    17_489, 145_274, 17_264, 145_310, margin_abs=web_sup.p_control * 0.02, alpha=ALPHA_STRICT
+)
+web_ni_4pct = non_inferiority_z_test(
+    17_489, 145_274, 17_264, 145_310, margin_abs=web_sup.p_control * 0.04, alpha=ALPHA_STRICT
+)
+web_tightest_rel_margin = abs(web_sup.ci_rel_low)
+
+# Sequential non-inferiority guardrail simulation (K = 5 checkpoints, one-sided OBF)
+CHECKPOINTS = np.array([0.2, 0.4, 0.6, 0.8, 1.0])
+K = len(CHECKPOINTS)
+Z_ONE_FIXED = float(stats.norm.isf(ALPHA_ONE_SIDED))
+c_obf_1s, obf_1s_b = solve_one_sided_obf_boundaries(CHECKPOINTS, alpha=ALPHA_ONE_SIDED)
+
+sim_ni_h0 = simulate_sequential_ab(
+    N_SIMS, CHECKPOINTS, n_req_ni, P0, lift=-MARGIN_ABS, seed=SEED + 10
+)
+sim_ni_h1 = simulate_sequential_ab(
+    N_SIMS, CHECKPOINTS, n_req_ni, P0, lift=0.0, seed=SEED + 11
+)
+
+def _eval_one_sided_ni(sim_run, margin_abs: float, boundaries: np.ndarray):
+    z_ni = np.divide(
+        sim_run.diff_stats + margin_abs,
+        sim_run.se_stats,
+        out=np.zeros_like(sim_run.diff_stats),
+        where=sim_run.se_stats > 0.0,
+    )
+    crossed = z_ni > boundaries[None, :]
+    ever = np.maximum.accumulate(crossed, axis=1)
+    first_idx = np.where(ever[:, -1], np.argmax(crossed, axis=1), len(boundaries) - 1)
+    rate = float(np.mean(ever[:, -1]))
+    se = float(np.sqrt(rate * (1.0 - rate) / len(ever)))
+    z_95 = float(stats.norm.isf(0.025))
+    asn_frac = float(np.mean(sim_run.n_cum[first_idx]) / sim_run.n_cum[-1])
+    return rate, max(0.0, rate - z_95 * se), min(1.0, rate + z_95 * se), asn_frac
+
+seq_ni_naive_h0 = _eval_one_sided_ni(sim_ni_h0, MARGIN_ABS, np.full(K, Z_ONE_FIXED))
+seq_ni_obf_h0 = _eval_one_sided_ni(sim_ni_h0, MARGIN_ABS, obf_1s_b)
+seq_ni_obf_h1 = _eval_one_sided_ni(sim_ni_h1, MARGIN_ABS, obf_1s_b)
+```
+
+## Bottom Line
+
+A standard superiority test that fails to reject $H_0: \Delta = 0$ (`p > 0.05`) **does not prove a change is safe to ship**—it merely indicates the experiment lacked evidence of a lift. When evaluating infrastructure migrations, cost-saving backend rewrites, or latency/guardrail metrics where the business goal is proving a launch causes **no unacceptable harm**, teams must invert the hypotheses into a **non-inferiority test**:
+
+$$H_0: \Delta \le -\delta \quad \text{(unacceptable degradation)} \qquad \text{vs.} \qquad H_1: \Delta > -\delta \quad \text{(non-inferior)}$$
+
+- **Exact CI duality:** Rejecting $H_0$ at one-sided level $\alpha$ ($z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE} > z_{1-\alpha}$) is algebraically identical to verifying that the **lower bound of a two-sided $(1 - 2\alpha)$ confidence interval** lies strictly above $-\delta$ (a **90% two-sided CI** for one-sided $\alpha = 0.05$, or a **95% two-sided CI** for one-sided $\alpha = 0.025$).
+- **Why "not significant" $\neq$ "safe":** In our [webpage conversion audit](../03_webpage_conversion_test/webpage_conversion_analysis.qmd), `new_page` showed a non-significant `{python} f"{web_sup.rel_lift*100:+.2f}%"` relative change ($p =$ `{python} f"{web_sup.p_value_two_sided:.4f}"`), yet its two-sided 95% CI `{python} f"[{web_sup.ci_rel_low*100:+.2f}%, {web_sup.ci_rel_high*100:+.2f}%]"` **fails non-inferiority** for any business margin tighter than **`{python} f"{web_tightest_rel_margin*100:.2f}%"` relative** (`p =` `{python} f"{web_ni_2pct.p_value_one_sided:.4f}"` at $\delta = 2\%$ relative).
+- **Sizing & peeking discipline:** Clearing a `{python} f"{MARGIN_REL*100:.0f}%"` relative margin (`{python} f"{MARGIN_ABS*100:.2f} pp"` on a `{python} f"{P0*100:.0f}%"` baseline) at `{python} f"{TARGET_POWER*100:.0f}%"` power requires **`{python} f"{n_req_ni:,}"` users/arm** ($\alpha = 0.05$ one-sided) under a neutral migration ($\Delta = 0$). Naive peeking across `{python} K` checkpoints inflates false-clearance risk at the $-\delta$ boundary from **`{python} f"{ALPHA_ONE_SIDED:.1%}"`** to **`{python} f"{seq_ni_naive_h0[0]:.2%}"`**, whereas **one-sided O'Brien–Fleming** holds false-clearance at **`{python} f"{seq_ni_obf_h0[0]:.2%}"`** while preserving **`{python} f"{seq_ni_obf_h1[0]:.1%}"`** power.
+
+---
+
+## Decision Zones & Confidence Interval Duality
+
+A non-inferiority test shifts the decision threshold from $0$ to $-\delta$. Because the Wald test statistic $z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE}$ exceeds $z_{1-\alpha}$ if and only if $\hat{\Delta} - z_{1-\alpha}\mathrm{SE} > -\delta$, stakeholders can read non-inferiority directly from a two-sided $(1 - 2\alpha)$ confidence interval:
+
+```{python}
+#| code-summary: "Show 4-scenario non-inferiority CI duality forest plot code"
+#| fig-cap: "Four canonical decision outcomes comparing two-sided (1 - 2α) confidence intervals (equivalent to one-sided α non-inferiority lower bounds) against the non-inferiority margin -δ and zero effect."
+fig, ax = plt.subplots(figsize=(9.8, 4.4))
+
+delta_pp = MARGIN_ABS * 100.0  # 0.60 pp
+scenarios = [
+    ("1. Superior & Non-Inferior\n(Ship — beats baseline)", +0.55, 0.30, COLORS["pass"]),
+    ("2. Non-Inferior (Neutral)\n(Ship — clears -δ margin)", -0.10, 0.32, COLORS["control"]),
+    ("3. Inconclusive\n(Do not ship — spans -δ)", -0.35, 0.42, COLORS["warn"]),
+    ("4. Statistically Inferior\n(Reject — below zero & -δ)", -0.95, 0.30, COLORS["fail"]),
+]
+
+y_pos = np.arange(len(scenarios))[::-1]
+ax.axvspan(-1.6, -delta_pp, color=COLORS["fail"], alpha=0.07, label="Unacceptable degradation zone (< -δ)")
+ax.axvline(-delta_pp, color=COLORS["fail"], linestyle="--", linewidth=1.8, label=f"Non-inferiority margin (-δ = -{delta_pp:.2f} pp)")
+ax.axvline(0.0, color=COLORS["bound"], linestyle=":", linewidth=1.6, label="No effect (Δ = 0)")
+
+for y, (label, est, half_w, col) in zip(y_pos, scenarios):
+    ax.errorbar(
+        x=est,
+        y=y,
+        xerr=half_w,
+        fmt="o",
+        color=col,
+        ecolor=col,
+        elinewidth=2.8,
+        capsize=7,
+        capthick=2.0,
+        markersize=8,
+        zorder=4,
+    )
+    ax.annotate(
+        f"[{est - half_w:+.2f}, {est + half_w:+.2f}] pp",
+        xy=(est, y),
+        xytext=(0, 11),
+        textcoords="offset points",
+        ha="center",
+        fontsize=8.4,
+        fontweight="bold",
+        color=col,
+    )
+
+ax.set_yticks(y_pos)
+ax.set_yticklabels([s[0] for s in scenarios], fontsize=9.0)
+ax.set_xlabel("Absolute Conversion Difference Δ = p_T − p_C (percentage points)")
+ax.set_xlim(-1.55, 1.15)
+ax.set_ylim(-0.6, len(scenarios) - 0.3)
+ax.set_title(
+    f"Non-Inferiority Decision Zones Using Two-Sided {(1 - 2*ALPHA_ONE_SIDED)*100:.0f}% CIs (One-Sided α = {ALPHA_ONE_SIDED:.2f})",
+    fontsize=12.0,
+    fontweight="bold",
+    pad=34,
+)
+ax.legend(
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=3,
+    frameon=False,
+    fontsize=8.3,
+)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+### Concrete Example: Webpage Conversion Audit Revisited
+
+In [`03_webpage_conversion_test/`](../03_webpage_conversion_test/webpage_conversion_analysis.qmd), `new_page` converted at `{python} f"{web_sup.p_treatment*100:.2f}%"` vs. `{python} f"{web_sup.p_control*100:.2f}%"` for `old_page` (`{python} f"{web_sup.rel_lift*100:+.2f}%"` relative, two-sided 95% CI `{python} f"[{web_sup.ci_rel_low*100:+.2f}%, {web_sup.ci_rel_high*100:+.2f}%]"`). Suppose engineering wanted to ship `new_page` anyway to retire legacy frontend code. Evaluating non-inferiority at one-sided $\alpha =$ `{python} f"{ALPHA_STRICT:.3f}"` (matching the two-sided 95% CI):
+
+```{python}
+#| echo: false
+web_ni_df = pd.DataFrame(
+    {
+        "Business Margin (δ)": [
+            "Tight Guardrail (−2.0% relative)",
+            "Loose Guardrail (−4.0% relative)",
+        ],
+        "Margin (pp)": [
+            f"−{web_ni_2pct.margin_abs*100:.3f} pp",
+            f"−{web_ni_4pct.margin_abs*100:.3f} pp",
+        ],
+        "Observed Lift": [
+            f"{web_ni_2pct.diff_abs*100:+.3f} pp ({web_ni_2pct.rel_lift*100:+.2f}%)",
+            f"{web_ni_4pct.diff_abs*100:+.3f} pp ({web_ni_4pct.rel_lift*100:+.2f}%)",
+        ],
+        "95% Two-Sided CI Lower Bound": [
+            f"{web_ni_2pct.ci_equiv_abs_low*100:+.3f} pp ({web_ni_2pct.ci_equiv_rel_low*100:+.2f}%)",
+            f"{web_ni_4pct.ci_equiv_abs_low*100:+.3f} pp ({web_ni_4pct.ci_equiv_rel_low*100:+.2f}%)",
+        ],
+        "NI One-Sided p-Value": [
+            f"{web_ni_2pct.p_value_one_sided:.4f}",
+            f"{web_ni_4pct.p_value_one_sided:.4f}",
+        ],
+        "Decision": [
+            "Pass (Non-Inferior)" if web_ni_2pct.is_non_inferior else "Fail (Inconclusive)",
+            "Pass (Non-Inferior)" if web_ni_4pct.is_non_inferior else "Fail (Inconclusive)",
+        ],
+    }
+)
+style_table(web_ni_df)
+```
+
+---
+
+## Choosing the Margin $\delta$, Sizing Sensitivity & MC Calibration
+
+### Setting $\delta$ in Business Terms
+
+The non-inferiority margin $\delta$ is a **business and risk-tolerance parameter**, never a post-hoc statistical convenience:
+
+1. **Economic break-even bound:** For a cloud/infra migration saving \$500k/year, $\delta$ must be strictly smaller than the conversion or revenue loss that would erase those savings.
+2. **Guardrail compounding ("biocreep"):** Shipping five consecutive rewrites that each silently degrade conversion by $-0.5\%$ compounds to a $-2.5\%$ drop. Tight margins ($\delta \le 0.5\%\text{–}2\%$ relative on core revenue metrics) require correspondingly large sample sizes or variance reduction (CUPED).
+3. **True shift sensitivity:** Unlike superiority testing where $H_1$ assumes a positive lift, real migrations often carry a tiny negative friction ($\Delta_{\text{true}} = -0.2\delta$). Because required sample size scales as $1 / (\Delta_{\text{true}} + \delta)^2$, even a $-0.2\delta$ true dip increases required sample size by **`{python} f"{(1.0 / 0.8**2):.2f}×"`** (`+56%`)!
+
+```{python}
+#| code-summary: "Show non-inferiority sample-size sensitivity chart code"
+#| fig-cap: "Required sample size per arm (80% power, one-sided α = 0.05, baseline p0 = 12%) as a function of relative non-inferiority margin δ across three assumed true migration effects."
+fig, ax = plt.subplots(figsize=(9.4, 4.5))
+
+rel_margins = np.linspace(0.015, 0.08, 60)
+for shift_mult, label, col, ls in [
+    (-0.2, "Slight degradation (Δ_true = −0.2δ)", COLORS["fail"], "--"),
+    (0.0, "Neutral migration (Δ_true = 0)", COLORS["control"], "-"),
+    (+0.2, "Slight improvement (Δ_true = +0.2δ)", COLORS["pass"], "-."),
+]:
+    ns = [
+        non_inferiority_sample_size(
+            P0, P0 * m, true_diff=shift_mult * P0 * m, alpha=ALPHA_ONE_SIDED, power=TARGET_POWER
+        )
+        / 1e3
+        for m in rel_margins
+    ]
+    ax.plot(rel_margins * 100, ns, color=col, linestyle=ls, linewidth=2.3, label=label)
+
+ax.axvline(
+    MARGIN_REL * 100,
+    color=COLORS["bound"],
+    linestyle=":",
+    linewidth=1.5,
+    label=f"Reference margin ({MARGIN_REL*100:.0f}% rel → {n_req_ni/1e3:.1f}k/arm at Δ=0)",
+)
+
+ax.set_title(
+    f"Non-Inferiority Sample Size Scales as 1 / (Δ_true + δ)² (p0 = {P0*100:.0f}%, 80% Power, α = {ALPHA_ONE_SIDED:.2f})",
+    fontsize=11.8,
+    fontweight="bold",
+    pad=10,
+)
+ax.set_xlabel("Relative Non-Inferiority Margin δ (% of Baseline)")
+ax.set_ylabel("Required Sample Size per Arm (Thousands)")
+ax.set_yscale("log")
+ax.set_xlim(rel_margins.min() * 100, rel_margins.max() * 100)
+ax.legend(loc="upper right", frameon=True, fontsize=8.6)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+### 50,000-Trial Monte Carlo Boundary & Power Calibration
+
+We verify finite-sample calibration of `non_inferiority_z_test` at $N =$ `{python} f"{n_req_ni:,}"` users/arm ($\delta =$ `{python} f"{MARGIN_ABS*100:.2f} pp"`, one-sided $\alpha =$ `{python} f"{ALPHA_ONE_SIDED:.2f}"`) across `{python} f"{N_SIMS:,}"` vectorized binomial trials:
+
+```{python}
+#| echo: false
+cal_df = pd.DataFrame(
+    {
+        "Calibration Regime": [
+            f"H0 Boundary: Δ = −δ (−{MARGIN_ABS*100:.2f} pp)",
+            "H1 Neutral Migration: Δ = 0.00 pp",
+            f"H1 Slight Degradation: Δ = −0.2δ (−{0.2*MARGIN_ABS*100:.2f} pp)",
+        ],
+        "Simulated Reject Rate": [
+            f"{cal_h0.empirical_reject_rate:.2%}",
+            f"{cal_h1_neutral.empirical_reject_rate:.2%}",
+            f"{cal_h1_slight_deg.empirical_reject_rate:.2%}",
+        ],
+        "95% Monte Carlo CI": [
+            f"[{cal_h0.reject_ci_low:.2%}, {cal_h0.reject_ci_high:.2%}]",
+            f"[{cal_h1_neutral.reject_ci_low:.2%}, {cal_h1_neutral.reject_ci_high:.2%}]",
+            f"[{cal_h1_slight_deg.reject_ci_low:.2%}, {cal_h1_slight_deg.reject_ci_high:.2%}]",
+        ],
+        "Asymptotic (Normal)": [
+            f"{cal_h0.asymptotic_rate:.2%}",
+            f"{cal_h1_neutral.asymptotic_rate:.2%}",
+            f"{cal_h1_slight_deg.asymptotic_rate:.2%}",
+        ],
+        "One-Sided Lower Bound Coverage": [
+            f"{cal_h0.lower_bound_coverage:.2%}",
+            f"{cal_h1_neutral.lower_bound_coverage:.2%}",
+            f"{cal_h1_slight_deg.lower_bound_coverage:.2%}",
+        ],
+    }
+)
+style_table(cal_df)
+```
+
+---
+
+## Sequential Non-Inferiority & Guardrail Monitoring
+
+Peeking hurts non-inferiority guardrails just as severely as superiority tests—except the error is **falsely declaring a harmful migration safe to ship**. Evaluating `{python} f"{N_SIMS:,}"` sequential runs across `{python} K` checkpoints ($t \in \{0.2, 0.4, 0.6, 0.8, 1.0\}$, $N =$ `{python} f"{n_req_ni:,}"`/arm):
+
+```{python}
+#| echo: false
+seq_ni_df = pd.DataFrame(
+    {
+        "Monitoring Rule": [
+            f"Naive Peeking (One-Sided z_NI > {Z_ONE_FIXED:.2f} at {K} Looks)",
+            f"One-Sided O'Brien–Fleming (c_k = {c_obf_1s:.2f} / √t_k)",
+        ],
+        "H0 Boundary False-Clearance (Δ = −δ)": [
+            f"{seq_ni_naive_h0[0]:.2%} [{seq_ni_naive_h0[1]:.2%}, {seq_ni_naive_h0[2]:.2%}]",
+            f"{seq_ni_obf_h0[0]:.2%} [{seq_ni_obf_h0[1]:.2%}, {seq_ni_obf_h0[2]:.2%}]",
+        ],
+        "H1 Power (Neutral Δ = 0)": [
+            "— (uncalibrated)",
+            f"{seq_ni_obf_h1[0]:.1%}",
+        ],
+        "H1 Expected Sample Size (ASN)": [
+            "—",
+            f"{seq_ni_obf_h1[3]:.1%} of max N",
+        ],
+    }
+)
+style_table(seq_ni_df)
+```
+
+- **Asymmetric platform guardrails:** In production, teams often pair a **strict one-sided O'Brien–Fleming boundary** for clearing non-inferiority (preventing premature launches on noisy early data) with an **aggressive early-harm boundary** (e.g., Pocock or always-valid mSPRT on the lower tail) to roll back severe latency or crash regressions immediately.
+- **Zero-padding rule for switching:** Never switch post-hoc from a failed superiority test to a non-inferiority claim unless the margin $\delta$ was pre-registered before unblinding.
