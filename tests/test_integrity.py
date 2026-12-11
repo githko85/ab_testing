@@ -15,7 +15,7 @@ from ab_testing.integrity import (
     srm_chi_square_test,
 )
 
-DATA_PATH = Path(__file__).resolve().parents[1] / "03_webpage_conversion_test" / "ab_data.csv" / "ab_data.csv"
+DATA_PATH = Path(__file__).resolve().parents[1] / "01_webpage_conversion_test" / "ab_data.csv" / "ab_data.csv"
 
 
 def _synthetic_raw_df() -> pd.DataFrame:

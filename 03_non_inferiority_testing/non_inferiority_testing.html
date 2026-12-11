@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Andrew Johnson">
-<meta name="dcterms.date" content="2026-12-08">
+<meta name="dcterms.date" content="2026-12-11">
 
 <title>Non-Inferiority Testing &amp; Launch Guardrails</title>
 <style>
@@ -122,7 +122,7 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul class="collapse">
-  <li><a href="#bottom-line" id="toc-bottom-line" class="nav-link active" data-scroll-target="#bottom-line">Bottom Line</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link active" data-scroll-target="#summary">Summary</a></li>
   <li><a href="#decision-zones-confidence-interval-duality" id="toc-decision-zones-confidence-interval-duality" class="nav-link" data-scroll-target="#decision-zones-confidence-interval-duality">Decision Zones &amp; Confidence Interval Duality</a></li>
   <li><a href="#choosing-the-margin-delta-sizing-sensitivity-mc-calibration" id="toc-choosing-the-margin-delta-sizing-sensitivity-mc-calibration" class="nav-link" data-scroll-target="#choosing-the-margin-delta-sizing-sensitivity-mc-calibration">Choosing the Margin <span class="math inline">\(\delta\)</span>, Sizing Sensitivity &amp; MC Calibration</a></li>
   <li><a href="#sequential-non-inferiority-guardrail-monitoring" id="toc-sequential-non-inferiority-guardrail-monitoring" class="nav-link" data-scroll-target="#sequential-non-inferiority-guardrail-monitoring">Sequential Non-Inferiority &amp; Guardrail Monitoring</a></li>
@@ -151,7 +151,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 8, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -163,21 +163,22 @@ window.Quarto = {
 </header>
 
 
-<section id="bottom-line" class="level2">
-<h2 class="anchored" data-anchor-id="bottom-line">Bottom Line</h2>
-<p>A standard superiority test that fails to reject <span class="math inline">\(H_0: \Delta = 0\)</span> (<code>p &gt; 0.05</code>) <strong>does not prove a change is safe to ship</strong>—it merely indicates the experiment lacked evidence of a lift. When evaluating infrastructure migrations, cost-saving backend rewrites, or latency/guardrail metrics where the business goal is proving a launch causes <strong>no unacceptable harm</strong>, teams must invert the hypotheses into a <strong>non-inferiority test</strong>:</p>
-<p><span class="math display">\[H_0: \Delta \le -\delta \quad \text{(unacceptable degradation)} \qquad \text{vs.} \qquad H_1: \Delta &gt; -\delta \quad \text{(non-inferior)}\]</span></p>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>When a standard A/B test comes back “not statistically significant,” that does not prove the change is safe to launch—it only means the data did not show clear proof of an improvement. For backend migrations, cost-saving rewrites, or reliability upgrades where the goal is avoiding harm rather than driving growth, teams should use a non-inferiority test: agree in advance on the worst acceptable drop (the safety margin), and require the data to rule out a drop that large.</p>
 <ul>
-<li><strong>Exact CI duality:</strong> Rejecting <span class="math inline">\(H_0\)</span> at one-sided level <span class="math inline">\(\alpha\)</span> (<span class="math inline">\(z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE} &gt; z_{1-\alpha}\)</span>) is algebraically identical to verifying that the <strong>lower bound of a two-sided <span class="math inline">\((1 - 2\alpha)\)</span> confidence interval</strong> lies strictly above <span class="math inline">\(-\delta\)</span> (a <strong>90% two-sided CI</strong> for one-sided <span class="math inline">\(\alpha = 0.05\)</span>, or a <strong>95% two-sided CI</strong> for one-sided <span class="math inline">\(\alpha = 0.025\)</span>).</li>
-<li><strong>Why “not significant” <span class="math inline">\(\neq\)</span> “safe”:</strong> In our <a href="../03_webpage_conversion_test/webpage_conversion_analysis.qmd">webpage conversion audit</a>, <code>new_page</code> showed a non-significant -1.31% relative change (<span class="math inline">\(p =\)</span> 0.1899), yet its two-sided 95% CI [-3.26%, +0.64%] <strong>fails non-inferiority</strong> for any business margin tighter than <strong>3.26% relative</strong> (<code>p =</code> 0.2454 at <span class="math inline">\(\delta = 2\%\)</span> relative).</li>
-<li><strong>Sizing &amp; peeking discipline:</strong> Clearing a 5% relative margin (0.60 pp on a 12% baseline) at 80% power requires <strong>36,271 users/arm</strong> (<span class="math inline">\(\alpha = 0.05\)</span> one-sided) under a neutral migration (<span class="math inline">\(\Delta = 0\)</span>). Naive peeking across 5 checkpoints inflates false-clearance risk at the <span class="math inline">\(-\delta\)</span> boundary from <strong>5.0%</strong> to <strong>13.31%</strong>, whereas <strong>one-sided O’Brien–Fleming</strong> holds false-clearance at <strong>5.12%</strong> while preserving <strong>78.7%</strong> power.</li>
+<li>Simple way to read the result: You can judge safety directly from the experiment’s confidence interval (the range of plausible outcomes). If the entire range sits above the worst acceptable drop, the change clears the safety bar; if the range dips below that line, the data cannot rule out unacceptable harm.</li>
+<li>Why “not significant” does not mean “safe”: In our <a href="../01_webpage_conversion_test/webpage_conversion_analysis.qmd">webpage conversion audit</a>, <code>new_page</code> showed a non-significant -1.31% relative difference, yet its plausible range went from -3.26% to +0.64%. Because that range cannot rule out a 3.26% drop, it would fail a strict 2% safety limit even though it showed no statistically significant harm in a standard test.</li>
+<li>Sample size and peeking still matter: Reliably clearing a 5% relative safety margin (0.60 percentage points on a 12% baseline) requires 36,271 visitors per group when the true effect is neutral. Checking results 5 times without adjustment increases the chance of falsely approving a harmful change from 5% to 13.3%, whereas one-sided O’Brien–Fleming boundaries hold false approvals at 5.1% while still approving 79% of genuinely safe launches.</li>
 </ul>
 <hr>
 </section>
 <section id="decision-zones-confidence-interval-duality" class="level2">
 <h2 class="anchored" data-anchor-id="decision-zones-confidence-interval-duality">Decision Zones &amp; Confidence Interval Duality</h2>
-<p>A non-inferiority test shifts the decision threshold from <span class="math inline">\(0\)</span> to <span class="math inline">\(-\delta\)</span>. Because the Wald test statistic <span class="math inline">\(z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE}\)</span> exceeds <span class="math inline">\(z_{1-\alpha}\)</span> if and only if <span class="math inline">\(\hat{\Delta} - z_{1-\alpha}\mathrm{SE} &gt; -\delta\)</span>, stakeholders can read non-inferiority directly from a two-sided <span class="math inline">\((1 - 2\alpha)\)</span> confidence interval:</p>
-<div id="68b7d8ff" class="cell" data-execution_count="2">
+<p>A non-inferiority test inverts the standard null hypothesis and shifts the decision threshold from <span class="math inline">\(0\)</span> to the negative safety margin <span class="math inline">\(-\delta\)</span>:</p>
+<p><span class="math display">\[H_0: \Delta \le -\delta \quad \text{(unacceptable degradation)} \qquad \text{vs.} \qquad H_1: \Delta &gt; -\delta \quad \text{(non-inferior)}\]</span></p>
+<p>Because the one-sided Wald test statistic <span class="math inline">\(z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE}\)</span> exceeds <span class="math inline">\(z_{1-\alpha}\)</span> if and only if <span class="math inline">\(\hat{\Delta} - z_{1-\alpha}\mathrm{SE} &gt; -\delta\)</span>, rejecting <span class="math inline">\(H_0\)</span> at one-sided level <span class="math inline">\(\alpha\)</span> is algebraically identical to verifying that the lower bound of a two-sided <span class="math inline">\((1 - 2\alpha)\)</span> confidence interval lies strictly above <span class="math inline">\(-\delta\)</span> (a 90% two-sided CI for one-sided <span class="math inline">\(\alpha = 0.05\)</span>, or a 95% two-sided CI for one-sided <span class="math inline">\(\alpha = 0.025\)</span>):</p>
+<div id="b9e429ba" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Show 4-scenario non-inferiority CI duality forest plot code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.8</span>, <span class="fl">4.4</span>))</span>
@@ -253,39 +254,39 @@ window.Quarto = {
 </div>
 <section id="concrete-example-webpage-conversion-audit-revisited" class="level3">
 <h3 class="anchored" data-anchor-id="concrete-example-webpage-conversion-audit-revisited">Concrete Example: Webpage Conversion Audit Revisited</h3>
-<p>In <a href="../03_webpage_conversion_test/webpage_conversion_analysis.qmd"><code>03_webpage_conversion_test/</code></a>, <code>new_page</code> converted at 11.88% vs.&nbsp;12.04% for <code>old_page</code> (-1.31% relative, two-sided 95% CI [-3.26%, +0.64%]). Suppose engineering wanted to ship <code>new_page</code> anyway to retire legacy frontend code. Evaluating non-inferiority at one-sided <span class="math inline">\(\alpha =\)</span> 0.025 (matching the two-sided 95% CI):</p>
-<div id="bd5756fa" class="cell" data-execution_count="3">
+<p>In <a href="../01_webpage_conversion_test/webpage_conversion_analysis.qmd"><code>01_webpage_conversion_test/</code></a>, <code>new_page</code> converted at 11.88% vs.&nbsp;12.04% for <code>old_page</code> (-1.31% relative, two-sided 95% CI [-3.26%, +0.64%]). Suppose engineering wanted to ship <code>new_page</code> anyway to retire legacy frontend code. Evaluating non-inferiority at one-sided <span class="math inline">\(\alpha =\)</span> 0.025 (matching the two-sided 95% CI):</p>
+<div id="2d5617db" class="cell" data-execution_count="3">
 <div class="cell-output cell-output-display" data-execution_count="3">
 <style type="text/css">
 </style>
 
-<table id="T_4a0e5" class="table table-sm table-striped caption-top small">
+<table id="T_5b436" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_4a0e5_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Business Margin (δ)</th>
-<th id="T_4a0e5_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Margin (pp)</th>
-<th id="T_4a0e5_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Observed Lift</th>
-<th id="T_4a0e5_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">95% Two-Sided CI Lower Bound</th>
-<th id="T_4a0e5_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">NI One-Sided p-Value</th>
-<th id="T_4a0e5_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Decision</th>
+<th id="T_5b436_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Business Margin (δ)</th>
+<th id="T_5b436_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Margin (pp)</th>
+<th id="T_5b436_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Observed Lift</th>
+<th id="T_5b436_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">95% Two-Sided CI Lower Bound</th>
+<th id="T_5b436_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">NI One-Sided p-Value</th>
+<th id="T_5b436_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Decision</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_4a0e5_row0_col0" class="data row0 col0">Tight Guardrail (−2.0% relative)</td>
-<td id="T_4a0e5_row0_col1" class="data row0 col1">−0.241 pp</td>
-<td id="T_4a0e5_row0_col2" class="data row0 col2">-0.158 pp (-1.31%)</td>
-<td id="T_4a0e5_row0_col3" class="data row0 col3">-0.394 pp (-3.26%)</td>
-<td id="T_4a0e5_row0_col4" class="data row0 col4">0.2454</td>
-<td id="T_4a0e5_row0_col5" class="data row0 col5">Fail (Inconclusive)</td>
+<td id="T_5b436_row0_col0" class="data row0 col0">Tight Guardrail (−2.0% relative)</td>
+<td id="T_5b436_row0_col1" class="data row0 col1">−0.241 pp</td>
+<td id="T_5b436_row0_col2" class="data row0 col2">-0.158 pp (-1.31%)</td>
+<td id="T_5b436_row0_col3" class="data row0 col3">-0.394 pp (-3.26%)</td>
+<td id="T_5b436_row0_col4" class="data row0 col4">0.2454</td>
+<td id="T_5b436_row0_col5" class="data row0 col5">Fail (Inconclusive)</td>
 </tr>
 <tr class="even">
-<td id="T_4a0e5_row1_col0" class="data row1 col0">Loose Guardrail (−4.0% relative)</td>
-<td id="T_4a0e5_row1_col1" class="data row1 col1">−0.482 pp</td>
-<td id="T_4a0e5_row1_col2" class="data row1 col2">-0.158 pp (-1.31%)</td>
-<td id="T_4a0e5_row1_col3" class="data row1 col3">-0.394 pp (-3.26%)</td>
-<td id="T_4a0e5_row1_col4" class="data row1 col4">0.0036</td>
-<td id="T_4a0e5_row1_col5" class="data row1 col5">Pass (Non-Inferior)</td>
+<td id="T_5b436_row1_col0" class="data row1 col0">Loose Guardrail (−4.0% relative)</td>
+<td id="T_5b436_row1_col1" class="data row1 col1">−0.482 pp</td>
+<td id="T_5b436_row1_col2" class="data row1 col2">-0.158 pp (-1.31%)</td>
+<td id="T_5b436_row1_col3" class="data row1 col3">-0.394 pp (-3.26%)</td>
+<td id="T_5b436_row1_col4" class="data row1 col4">0.0036</td>
+<td id="T_5b436_row1_col5" class="data row1 col5">Pass (Non-Inferior)</td>
 </tr>
 </tbody>
 </table>
@@ -298,13 +299,13 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="choosing-the-margin-delta-sizing-sensitivity-mc-calibration">Choosing the Margin <span class="math inline">\(\delta\)</span>, Sizing Sensitivity &amp; MC Calibration</h2>
 <section id="setting-delta-in-business-terms" class="level3">
 <h3 class="anchored" data-anchor-id="setting-delta-in-business-terms">Setting <span class="math inline">\(\delta\)</span> in Business Terms</h3>
-<p>The non-inferiority margin <span class="math inline">\(\delta\)</span> is a <strong>business and risk-tolerance parameter</strong>, never a post-hoc statistical convenience:</p>
+<p>The non-inferiority margin <span class="math inline">\(\delta\)</span> is a business and risk-tolerance parameter, never a post-hoc statistical convenience:</p>
 <ol type="1">
-<li><strong>Economic break-even bound:</strong> For a cloud/infra migration saving $500k/year, <span class="math inline">\(\delta\)</span> must be strictly smaller than the conversion or revenue loss that would erase those savings.</li>
-<li><strong>Guardrail compounding (“biocreep”):</strong> Shipping five consecutive rewrites that each silently degrade conversion by <span class="math inline">\(-0.5\%\)</span> compounds to a <span class="math inline">\(-2.5\%\)</span> drop. Tight margins (<span class="math inline">\(\delta \le 0.5\%\text{–}2\%\)</span> relative on core revenue metrics) require correspondingly large sample sizes or variance reduction (CUPED).</li>
-<li><strong>True shift sensitivity:</strong> Unlike superiority testing where <span class="math inline">\(H_1\)</span> assumes a positive lift, real migrations often carry a tiny negative friction (<span class="math inline">\(\Delta_{\text{true}} = -0.2\delta\)</span>). Because required sample size scales as <span class="math inline">\(1 / (\Delta_{\text{true}} + \delta)^2\)</span>, even a <span class="math inline">\(-0.2\delta\)</span> true dip increases required sample size by <strong>1.56×</strong> (<code>+56%</code>)!</li>
+<li>Economic break-even bound: For a cloud/infra migration saving $500k/year, <span class="math inline">\(\delta\)</span> must be strictly smaller than the conversion or revenue loss that would erase those savings.</li>
+<li>Guardrail compounding (“biocreep”): Shipping five consecutive rewrites that each silently degrade conversion by <span class="math inline">\(-0.5\%\)</span> compounds to a <span class="math inline">\(-2.5\%\)</span> drop. Tight margins (<span class="math inline">\(\delta \le 0.5\%\text{–}2\%\)</span> relative on core revenue metrics) require correspondingly large sample sizes or variance reduction (CUPED).</li>
+<li>True shift sensitivity: Unlike superiority testing where <span class="math inline">\(H_1\)</span> assumes a positive lift, real migrations often carry a tiny negative friction (<span class="math inline">\(\Delta_{\text{true}} = -0.2\delta\)</span>). Because required sample size scales as <span class="math inline">\(1 / (\Delta_{\text{true}} + \delta)^2\)</span>, even a <span class="math inline">\(-0.2\delta\)</span> true dip increases required sample size by 1.22×** (<code>+56%</code>)!</li>
 </ol>
-<div id="fd0e22a7" class="cell" data-execution_count="4">
+<div id="c9c3b1ee" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>Show non-inferiority sample-size sensitivity chart code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.4</span>, <span class="fl">4.5</span>))</span>
@@ -360,42 +361,42 @@ window.Quarto = {
 <section id="trial-monte-carlo-boundary-power-calibration" class="level3">
 <h3 class="anchored" data-anchor-id="trial-monte-carlo-boundary-power-calibration">50,000-Trial Monte Carlo Boundary &amp; Power Calibration</h3>
 <p>We verify finite-sample calibration of <code>non_inferiority_z_test</code> at <span class="math inline">\(N =\)</span> 36,271 users/arm (<span class="math inline">\(\delta =\)</span> 0.60 pp, one-sided <span class="math inline">\(\alpha =\)</span> 0.05) across 50,000 vectorized binomial trials:</p>
-<div id="8b52baf0" class="cell" data-execution_count="5">
+<div id="550e396c" class="cell" data-execution_count="5">
 <div class="cell-output cell-output-display" data-execution_count="5">
 <style type="text/css">
 </style>
 
-<table id="T_b5647" class="table table-sm table-striped caption-top small">
+<table id="T_eb2d9" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_b5647_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Calibration Regime</th>
-<th id="T_b5647_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Simulated Reject Rate</th>
-<th id="T_b5647_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">95% Monte Carlo CI</th>
-<th id="T_b5647_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Asymptotic (Normal)</th>
-<th id="T_b5647_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">One-Sided Lower Bound Coverage</th>
+<th id="T_eb2d9_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Calibration Regime</th>
+<th id="T_eb2d9_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Simulated Reject Rate</th>
+<th id="T_eb2d9_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">95% Monte Carlo CI</th>
+<th id="T_eb2d9_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Asymptotic (Normal)</th>
+<th id="T_eb2d9_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">One-Sided Lower Bound Coverage</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_b5647_row0_col0" class="data row0 col0">H0 Boundary: Δ = −δ (−0.60 pp)</td>
-<td id="T_b5647_row0_col1" class="data row0 col1">5.14%</td>
-<td id="T_b5647_row0_col2" class="data row0 col2">[4.95%, 5.33%]</td>
-<td id="T_b5647_row0_col3" class="data row0 col3">5.00%</td>
-<td id="T_b5647_row0_col4" class="data row0 col4">94.86%</td>
+<td id="T_eb2d9_row0_col0" class="data row0 col0">H0 Boundary: Δ = −δ (−0.60 pp)</td>
+<td id="T_eb2d9_row0_col1" class="data row0 col1">5.14%</td>
+<td id="T_eb2d9_row0_col2" class="data row0 col2">[4.95%, 5.33%]</td>
+<td id="T_eb2d9_row0_col3" class="data row0 col3">5.00%</td>
+<td id="T_eb2d9_row0_col4" class="data row0 col4">94.86%</td>
 </tr>
 <tr class="even">
-<td id="T_b5647_row1_col0" class="data row1 col0">H1 Neutral Migration: Δ = 0.00 pp</td>
-<td id="T_b5647_row1_col1" class="data row1 col1">79.95%</td>
-<td id="T_b5647_row1_col2" class="data row1 col2">[79.60%, 80.30%]</td>
-<td id="T_b5647_row1_col3" class="data row1 col3">80.00%</td>
-<td id="T_b5647_row1_col4" class="data row1 col4">95.07%</td>
+<td id="T_eb2d9_row1_col0" class="data row1 col0">H1 Neutral Migration: Δ = 0.00 pp</td>
+<td id="T_eb2d9_row1_col1" class="data row1 col1">79.95%</td>
+<td id="T_eb2d9_row1_col2" class="data row1 col2">[79.60%, 80.30%]</td>
+<td id="T_eb2d9_row1_col3" class="data row1 col3">80.00%</td>
+<td id="T_eb2d9_row1_col4" class="data row1 col4">95.07%</td>
 </tr>
 <tr class="odd">
-<td id="T_b5647_row2_col0" class="data row2 col0">H1 Slight Degradation: Δ = −0.2δ (−0.12 pp)</td>
-<td id="T_b5647_row2_col1" class="data row2 col1">63.40%</td>
-<td id="T_b5647_row2_col2" class="data row2 col2">[62.98%, 63.82%]</td>
-<td id="T_b5647_row2_col3" class="data row2 col3">63.63%</td>
-<td id="T_b5647_row2_col4" class="data row2 col4">94.95%</td>
+<td id="T_eb2d9_row2_col0" class="data row2 col0">H1 Slight Degradation: Δ = −0.2δ (−0.12 pp)</td>
+<td id="T_eb2d9_row2_col1" class="data row2 col1">63.40%</td>
+<td id="T_eb2d9_row2_col2" class="data row2 col2">[62.98%, 63.82%]</td>
+<td id="T_eb2d9_row2_col3" class="data row2 col3">63.63%</td>
+<td id="T_eb2d9_row2_col4" class="data row2 col4">94.95%</td>
 </tr>
 </tbody>
 </table>
@@ -406,41 +407,41 @@ window.Quarto = {
 </section>
 <section id="sequential-non-inferiority-guardrail-monitoring" class="level2">
 <h2 class="anchored" data-anchor-id="sequential-non-inferiority-guardrail-monitoring">Sequential Non-Inferiority &amp; Guardrail Monitoring</h2>
-<p>Peeking hurts non-inferiority guardrails just as severely as superiority tests—except the error is <strong>falsely declaring a harmful migration safe to ship</strong>. Evaluating 50,000 sequential runs across 5 checkpoints (<span class="math inline">\(t \in \{0.2, 0.4, 0.6, 0.8, 1.0\}\)</span>, <span class="math inline">\(N =\)</span> 36,271/arm):</p>
-<div id="205ce674" class="cell" data-execution_count="6">
+<p>Peeking hurts non-inferiority guardrails just as severely as superiority tests—except the error is falsely declaring a harmful migration safe to ship. Evaluating 50,000 sequential runs across 5 checkpoints (<span class="math inline">\(t \in \{0.2, 0.4, 0.6, 0.8, 1.0\}\)</span>, <span class="math inline">\(N =\)</span> 36,271/arm):</p>
+<div id="88bb6488" class="cell" data-execution_count="6">
 <div class="cell-output cell-output-display" data-execution_count="6">
 <style type="text/css">
 </style>
 
-<table id="T_9f0ed" class="table table-sm table-striped caption-top small">
+<table id="T_866bd" class="table table-sm table-striped caption-top small">
 <thead>
 <tr class="header">
-<th id="T_9f0ed_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Monitoring Rule</th>
-<th id="T_9f0ed_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">H0 Boundary False-Clearance (Δ = −δ)</th>
-<th id="T_9f0ed_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">H1 Power (Neutral Δ = 0)</th>
-<th id="T_9f0ed_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">H1 Expected Sample Size (ASN)</th>
+<th id="T_866bd_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Monitoring Rule</th>
+<th id="T_866bd_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">H0 Boundary False-Clearance (Δ = −δ)</th>
+<th id="T_866bd_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">H1 Power (Neutral Δ = 0)</th>
+<th id="T_866bd_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">H1 Expected Sample Size (ASN)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_9f0ed_row0_col0" class="data row0 col0">Naive Peeking (One-Sided z_NI &gt; 1.64 at 5 Looks)</td>
-<td id="T_9f0ed_row0_col1" class="data row0 col1">13.31% [13.01%, 13.60%]</td>
-<td id="T_9f0ed_row0_col2" class="data row0 col2">— (uncalibrated)</td>
-<td id="T_9f0ed_row0_col3" class="data row0 col3">—</td>
+<td id="T_866bd_row0_col0" class="data row0 col0">Naive Peeking (One-Sided z_NI &gt; 1.64 at 5 Looks)</td>
+<td id="T_866bd_row0_col1" class="data row0 col1">13.31% [13.01%, 13.60%]</td>
+<td id="T_866bd_row0_col2" class="data row0 col2">— (uncalibrated)</td>
+<td id="T_866bd_row0_col3" class="data row0 col3">—</td>
 </tr>
 <tr class="even">
-<td id="T_9f0ed_row1_col0" class="data row1 col0">One-Sided O'Brien–Fleming (c_k = 1.75 / √t_k)</td>
-<td id="T_9f0ed_row1_col1" class="data row1 col1">5.12% [4.93%, 5.31%]</td>
-<td id="T_9f0ed_row1_col2" class="data row1 col2">78.7%</td>
-<td id="T_9f0ed_row1_col3" class="data row1 col3">77.6% of max N</td>
+<td id="T_866bd_row1_col0" class="data row1 col0">One-Sided O'Brien–Fleming (c_k = 1.75 / √t_k)</td>
+<td id="T_866bd_row1_col1" class="data row1 col1">5.12% [4.93%, 5.31%]</td>
+<td id="T_866bd_row1_col2" class="data row1 col2">78.7%</td>
+<td id="T_866bd_row1_col3" class="data row1 col3">77.6% of max N</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
 <ul>
-<li><strong>Asymmetric platform guardrails:</strong> In production, teams often pair a <strong>strict one-sided O’Brien–Fleming boundary</strong> for clearing non-inferiority (preventing premature launches on noisy early data) with an <strong>aggressive early-harm boundary</strong> (e.g., Pocock or always-valid mSPRT on the lower tail) to roll back severe latency or crash regressions immediately.</li>
-<li><strong>Zero-padding rule for switching:</strong> Never switch post-hoc from a failed superiority test to a non-inferiority claim unless the margin <span class="math inline">\(\delta\)</span> was pre-registered before unblinding.</li>
+<li>Asymmetric platform guardrails: In production, teams often pair a strict one-sided O’Brien–Fleming boundary for clearing non-inferiority (preventing premature launches on noisy early data) with an aggressive early-harm boundary (e.g., Pocock or always-valid mSPRT on the lower tail) to roll back severe latency or crash regressions immediately.</li>
+<li>Zero-padding rule for switching: Never switch post-hoc from a failed superiority test to a non-inferiority claim unless the margin <span class="math inline">\(\delta\)</span> was pre-registered before unblinding.</li>
 </ul>
 </section>
 

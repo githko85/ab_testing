@@ -154,21 +154,23 @@ seq_ni_obf_h0 = _eval_one_sided_ni(sim_ni_h0, MARGIN_ABS, obf_1s_b)
 seq_ni_obf_h1 = _eval_one_sided_ni(sim_ni_h1, MARGIN_ABS, obf_1s_b)
 ```
 
-## Bottom Line
+## Summary
 
-A standard superiority test that fails to reject $H_0: \Delta = 0$ (`p > 0.05`) **does not prove a change is safe to ship**—it merely indicates the experiment lacked evidence of a lift. When evaluating infrastructure migrations, cost-saving backend rewrites, or latency/guardrail metrics where the business goal is proving a launch causes **no unacceptable harm**, teams must invert the hypotheses into a **non-inferiority test**:
+When a standard A/B test comes back "not statistically significant," that does not prove the change is safe to launch—it only means the data did not show clear proof of an improvement. For backend migrations, cost-saving rewrites, or reliability upgrades where the goal is avoiding harm rather than driving growth, teams should use a non-inferiority test: agree in advance on the worst acceptable drop (the safety margin), and require the data to rule out a drop that large.
 
-$$H_0: \Delta \le -\delta \quad \text{(unacceptable degradation)} \qquad \text{vs.} \qquad H_1: \Delta > -\delta \quad \text{(non-inferior)}$$
-
-- **Exact CI duality:** Rejecting $H_0$ at one-sided level $\alpha$ ($z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE} > z_{1-\alpha}$) is algebraically identical to verifying that the **lower bound of a two-sided $(1 - 2\alpha)$ confidence interval** lies strictly above $-\delta$ (a **90% two-sided CI** for one-sided $\alpha = 0.05$, or a **95% two-sided CI** for one-sided $\alpha = 0.025$).
-- **Why "not significant" $\neq$ "safe":** In our [webpage conversion audit](../03_webpage_conversion_test/webpage_conversion_analysis.qmd), `new_page` showed a non-significant `{python} f"{web_sup.rel_lift*100:+.2f}%"` relative change ($p =$ `{python} f"{web_sup.p_value_two_sided:.4f}"`), yet its two-sided 95% CI `{python} f"[{web_sup.ci_rel_low*100:+.2f}%, {web_sup.ci_rel_high*100:+.2f}%]"` **fails non-inferiority** for any business margin tighter than **`{python} f"{web_tightest_rel_margin*100:.2f}%"` relative** (`p =` `{python} f"{web_ni_2pct.p_value_one_sided:.4f}"` at $\delta = 2\%$ relative).
-- **Sizing & peeking discipline:** Clearing a `{python} f"{MARGIN_REL*100:.0f}%"` relative margin (`{python} f"{MARGIN_ABS*100:.2f} pp"` on a `{python} f"{P0*100:.0f}%"` baseline) at `{python} f"{TARGET_POWER*100:.0f}%"` power requires **`{python} f"{n_req_ni:,}"` users/arm** ($\alpha = 0.05$ one-sided) under a neutral migration ($\Delta = 0$). Naive peeking across `{python} K` checkpoints inflates false-clearance risk at the $-\delta$ boundary from **`{python} f"{ALPHA_ONE_SIDED:.1%}"`** to **`{python} f"{seq_ni_naive_h0[0]:.2%}"`**, whereas **one-sided O'Brien–Fleming** holds false-clearance at **`{python} f"{seq_ni_obf_h0[0]:.2%}"`** while preserving **`{python} f"{seq_ni_obf_h1[0]:.1%}"`** power.
+- Simple way to read the result: You can judge safety directly from the experiment's confidence interval (the range of plausible outcomes). If the entire range sits above the worst acceptable drop, the change clears the safety bar; if the range dips below that line, the data cannot rule out unacceptable harm.
+- Why "not significant" does not mean "safe": In our [webpage conversion audit](../01_webpage_conversion_test/webpage_conversion_analysis.qmd), `new_page` showed a non-significant `{python} f"{web_sup.rel_lift*100:+.2f}%"` relative difference, yet its plausible range went from `{python} f"{web_sup.ci_rel_low*100:+.2f}%"` to `{python} f"{web_sup.ci_rel_high*100:+.2f}%"`. Because that range cannot rule out a `{python} f"{web_tightest_rel_margin*100:.2f}%"` drop, it would fail a strict `{python} f"{web_ni_2pct.margin_abs / web_sup.p_control * 100:.0f}%"` safety limit even though it showed no statistically significant harm in a standard test.
+- Sample size and peeking still matter: Reliably clearing a `{python} f"{MARGIN_REL*100:.0f}%"` relative safety margin (`{python} f"{MARGIN_ABS*100:.2f}"` percentage points on a `{python} f"{P0*100:.0f}%"` baseline) requires `{python} f"{n_req_ni:,}"` visitors per group when the true effect is neutral. Checking results `{python} K` times without adjustment increases the chance of falsely approving a harmful change from `{python} f"{ALPHA_ONE_SIDED:.0%}"` to `{python} f"{seq_ni_naive_h0[0]:.1%}"`, whereas one-sided O'Brien–Fleming boundaries hold false approvals at `{python} f"{seq_ni_obf_h0[0]:.1%}"` while still approving `{python} f"{seq_ni_obf_h1[0]:.0%}"` of genuinely safe launches.
 
 ---
 
 ## Decision Zones & Confidence Interval Duality
 
-A non-inferiority test shifts the decision threshold from $0$ to $-\delta$. Because the Wald test statistic $z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE}$ exceeds $z_{1-\alpha}$ if and only if $\hat{\Delta} - z_{1-\alpha}\mathrm{SE} > -\delta$, stakeholders can read non-inferiority directly from a two-sided $(1 - 2\alpha)$ confidence interval:
+A non-inferiority test inverts the standard null hypothesis and shifts the decision threshold from $0$ to the negative safety margin $-\delta$:
+
+$$H_0: \Delta \le -\delta \quad \text{(unacceptable degradation)} \qquad \text{vs.} \qquad H_1: \Delta > -\delta \quad \text{(non-inferior)}$$
+
+Because the one-sided Wald test statistic $z_{\text{NI}} = (\hat{\Delta} + \delta)/\mathrm{SE}$ exceeds $z_{1-\alpha}$ if and only if $\hat{\Delta} - z_{1-\alpha}\mathrm{SE} > -\delta$, rejecting $H_0$ at one-sided level $\alpha$ is algebraically identical to verifying that the lower bound of a two-sided $(1 - 2\alpha)$ confidence interval lies strictly above $-\delta$ (a 90% two-sided CI for one-sided $\alpha = 0.05$, or a 95% two-sided CI for one-sided $\alpha = 0.025$):
 
 ```{python}
 #| code-summary: "Show 4-scenario non-inferiority CI duality forest plot code"
@@ -238,7 +240,7 @@ plt.show()
 
 ### Concrete Example: Webpage Conversion Audit Revisited
 
-In [`03_webpage_conversion_test/`](../03_webpage_conversion_test/webpage_conversion_analysis.qmd), `new_page` converted at `{python} f"{web_sup.p_treatment*100:.2f}%"` vs. `{python} f"{web_sup.p_control*100:.2f}%"` for `old_page` (`{python} f"{web_sup.rel_lift*100:+.2f}%"` relative, two-sided 95% CI `{python} f"[{web_sup.ci_rel_low*100:+.2f}%, {web_sup.ci_rel_high*100:+.2f}%]"`). Suppose engineering wanted to ship `new_page` anyway to retire legacy frontend code. Evaluating non-inferiority at one-sided $\alpha =$ `{python} f"{ALPHA_STRICT:.3f}"` (matching the two-sided 95% CI):
+In [`01_webpage_conversion_test/`](../01_webpage_conversion_test/webpage_conversion_analysis.qmd), `new_page` converted at `{python} f"{web_sup.p_treatment*100:.2f}%"` vs. `{python} f"{web_sup.p_control*100:.2f}%"` for `old_page` (`{python} f"{web_sup.rel_lift*100:+.2f}%"` relative, two-sided 95% CI `{python} f"[{web_sup.ci_rel_low*100:+.2f}%, {web_sup.ci_rel_high*100:+.2f}%]"`). Suppose engineering wanted to ship `new_page` anyway to retire legacy frontend code. Evaluating non-inferiority at one-sided $\alpha =$ `{python} f"{ALPHA_STRICT:.3f}"` (matching the two-sided 95% CI):
 
 ```{python}
 #| echo: false
@@ -279,11 +281,11 @@ style_table(web_ni_df)
 
 ### Setting $\delta$ in Business Terms
 
-The non-inferiority margin $\delta$ is a **business and risk-tolerance parameter**, never a post-hoc statistical convenience:
+The non-inferiority margin $\delta$ is a business and risk-tolerance parameter, never a post-hoc statistical convenience:
 
-1. **Economic break-even bound:** For a cloud/infra migration saving \$500k/year, $\delta$ must be strictly smaller than the conversion or revenue loss that would erase those savings.
-2. **Guardrail compounding ("biocreep"):** Shipping five consecutive rewrites that each silently degrade conversion by $-0.5\%$ compounds to a $-2.5\%$ drop. Tight margins ($\delta \le 0.5\%\text{–}2\%$ relative on core revenue metrics) require correspondingly large sample sizes or variance reduction (CUPED).
-3. **True shift sensitivity:** Unlike superiority testing where $H_1$ assumes a positive lift, real migrations often carry a tiny negative friction ($\Delta_{\text{true}} = -0.2\delta$). Because required sample size scales as $1 / (\Delta_{\text{true}} + \delta)^2$, even a $-0.2\delta$ true dip increases required sample size by **`{python} f"{(1.0 / 0.8**2):.2f}×"`** (`+56%`)!
+1. Economic break-even bound: For a cloud/infra migration saving \$500k/year, $\delta$ must be strictly smaller than the conversion or revenue loss that would erase those savings.
+2. Guardrail compounding ("biocreep"): Shipping five consecutive rewrites that each silently degrade conversion by $-0.5\%$ compounds to a $-2.5\%$ drop. Tight margins ($\delta \le 0.5\%\text{–}2\%$ relative on core revenue metrics) require correspondingly large sample sizes or variance reduction (CUPED).
+3. True shift sensitivity: Unlike superiority testing where $H_1$ assumes a positive lift, real migrations often carry a tiny negative friction ($\Delta_{\text{true}} = -0.2\delta$). Because required sample size scales as $1 / (\Delta_{\text{true}} + \delta)^2$, even a $-0.2\delta$ true dip increases required sample size by `{python} f"{(1.0 / 0.82):.2f}×"`** (`+56%`)!
 
 ```{python}
 #| code-summary: "Show non-inferiority sample-size sensitivity chart code"
@@ -371,7 +373,7 @@ style_table(cal_df)
 
 ## Sequential Non-Inferiority & Guardrail Monitoring
 
-Peeking hurts non-inferiority guardrails just as severely as superiority tests—except the error is **falsely declaring a harmful migration safe to ship**. Evaluating `{python} f"{N_SIMS:,}"` sequential runs across `{python} K` checkpoints ($t \in \{0.2, 0.4, 0.6, 0.8, 1.0\}$, $N =$ `{python} f"{n_req_ni:,}"`/arm):
+Peeking hurts non-inferiority guardrails just as severely as superiority tests—except the error is falsely declaring a harmful migration safe to ship. Evaluating `{python} f"{N_SIMS:,}"` sequential runs across `{python} K` checkpoints ($t \in \{0.2, 0.4, 0.6, 0.8, 1.0\}$, $N =$ `{python} f"{n_req_ni:,}"`/arm):
 
 ```{python}
 #| echo: false
@@ -398,5 +400,5 @@ seq_ni_df = pd.DataFrame(
 style_table(seq_ni_df)
 ```
 
-- **Asymmetric platform guardrails:** In production, teams often pair a **strict one-sided O'Brien–Fleming boundary** for clearing non-inferiority (preventing premature launches on noisy early data) with an **aggressive early-harm boundary** (e.g., Pocock or always-valid mSPRT on the lower tail) to roll back severe latency or crash regressions immediately.
-- **Zero-padding rule for switching:** Never switch post-hoc from a failed superiority test to a non-inferiority claim unless the margin $\delta$ was pre-registered before unblinding.
+- Asymmetric platform guardrails: In production, teams often pair a strict one-sided O'Brien–Fleming boundary for clearing non-inferiority (preventing premature launches on noisy early data) with an aggressive early-harm boundary (e.g., Pocock or always-valid mSPRT on the lower tail) to roll back severe latency or crash regressions immediately.
+- Zero-padding rule for switching: Never switch post-hoc from a failed superiority test to a non-inferiority claim unless the margin $\delta$ was pre-registered before unblinding.
