@@ -1,0 +1,912 @@
+---
+title: "Landing Page Conversion Experiment: Integrity Audit, Power Sizing, and Two-Proportion Inference"
+subtitle: "Fixed-Horizon Evaluation of old_page vs. new_page with SRM Diagnostics, Sensitivity Analysis, and 50,000-Trial Monte Carlo Calibration"
+author: "Andrew Johnson"
+date: last-modified
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    number-sections: false
+    code-fold: true
+    code-summary: "Show code"
+    embed-resources: false
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| include: false
+from pathlib import Path
+
+import matplotlib.dates as mdates
+from matplotlib.lines import Line2D
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+
+from ab_testing.estimators import (
+    detectable_mde,
+    required_sample_size_per_arm,
+    simulate_two_proportion_calibration,
+    two_proportion_z_test,
+    two_sided_power,
+)
+from ab_testing.integrity import (
+    audit_assignment_integrity,
+    clean_experiment_data,
+    daily_integrity_summary,
+    daily_srm_and_stability,
+    srm_chi_square_test,
+)
+
+sns.set_theme(style="whitegrid", context="notebook")
+COLORS = {
+    "control": "#2b5c8f",
+    "treatment": "#d95f02",
+    "accent": "#2a9d8f",
+    "danger": "#c1121f",
+    "bound": "#1d2d44",
+    "muted": "#6c757d",
+}
+
+
+def style_table(df: pd.DataFrame):
+    return df.style.hide(axis="index").set_table_attributes(
+        'class="table table-sm table-striped"'
+    )
+
+
+# Single source of truth for pre-experiment design inputs and simulation controls
+DATA_PATH = Path("ab_data.csv") / "ab_data.csv"
+P0 = 0.12  # Pre-experiment historical baseline conversion rate
+REL_TARGET = 0.0035  # Pre-experiment target relative lift (+0.35%)
+MDE_TARGET_ABS = P0 * REL_TARGET
+ALPHA = 0.05
+SRM_ALPHA = 0.001
+TARGET_POWER = 0.80
+N_SIMS = 50_000
+SEED = 42
+
+raw_df = pd.read_csv(DATA_PATH)
+audit = audit_assignment_integrity(raw_df)
+daily = daily_integrity_summary(raw_df)
+
+# Cleaning policies: primary vs. strict contamination-exclusion sensitivity
+primary_clean = clean_experiment_data(raw_df, policy="drop_misaligned_first_visit")
+strict_clean = clean_experiment_data(raw_df, policy="exclude_contaminated_users")
+
+
+def summarize_arm_counts(df: pd.DataFrame) -> tuple[int, int, int, int]:
+    ctrl = df.loc[df["group"] == "control", "converted"]
+    trt = df.loc[df["group"] == "treatment", "converted"]
+    return int(ctrl.sum()), int(len(ctrl)), int(trt.sum()), int(len(trt))
+
+
+xc_p, nc_p, xt_p, nt_p = summarize_arm_counts(primary_clean.data)
+xc_s, nc_s, xt_s, nt_s = summarize_arm_counts(strict_clean.data)
+
+srm_primary = srm_chi_square_test(nc_p, nt_p, expected_treatment_share=0.5)
+srm_strict = srm_chi_square_test(nc_s, nt_s, expected_treatment_share=0.5)
+daily_srm = daily_srm_and_stability(
+    primary_clean.data, expected_treatment_share=0.5, alpha=SRM_ALPHA
+)
+min_daily_srm_p = float(daily_srm["srm_p_value"].min())
+min_daily_srm_q = float(daily_srm["srm_q_value_bh"].min())
+n_srm_alerts_bh = int(daily_srm["srm_alert_bh"].sum())
+n_partial_days = int(daily_srm["is_partial_day"].sum())
+elapsed_weeks = audit.elapsed_days / 7.0
+
+res_primary = two_proportion_z_test(xc_p, nc_p, xt_p, nt_p, alpha=ALPHA)
+res_strict = two_proportion_z_test(xc_s, nc_s, xt_s, nt_s, alpha=ALPHA)
+
+# Power and MDE sizing at observed clean traffic
+n_avg_primary = srm_primary.n_total / 2.0
+daily_clean_users = srm_primary.n_total / audit.elapsed_days
+
+n_req_per_arm = required_sample_size_per_arm(
+    P0, MDE_TARGET_ABS, alpha=ALPHA, power=TARGET_POWER
+)
+n_req_total = 2.0 * n_req_per_arm
+days_needed_target = n_req_total / daily_clean_users
+
+achieved_power_target = two_sided_power(
+    P0, MDE_TARGET_ABS, n_avg_primary, alpha=ALPHA
+)
+mde_80_abs = detectable_mde(P0, n_avg_primary, alpha=ALPHA, power=TARGET_POWER)
+mde_80_rel = mde_80_abs / P0
+
+# 50,000-trial H0 and H1 Monte Carlo verification
+mc_h0 = simulate_two_proportion_calibration(
+    n_sims=N_SIMS,
+    n_control=nc_p,
+    n_treatment=nt_p,
+    p_control=P0,
+    lift_abs=0.0,
+    alpha=ALPHA,
+    seed=SEED,
+)
+mc_h1_target = simulate_two_proportion_calibration(
+    n_sims=N_SIMS,
+    n_control=nc_p,
+    n_treatment=nt_p,
+    p_control=P0,
+    lift_abs=MDE_TARGET_ABS,
+    alpha=ALPHA,
+    seed=SEED + 1,
+)
+mc_h1_mde80 = simulate_two_proportion_calibration(
+    n_sims=N_SIMS,
+    n_control=nc_p,
+    n_treatment=nt_p,
+    p_control=P0,
+    lift_abs=mde_80_abs,
+    alpha=ALPHA,
+    seed=SEED + 2,
+)
+```
+
+## Summary
+
+Recommendation: Keep `old_page` instead of launching `new_page`.
+
+- No meaningful change in conversion: Across `{python} f"{srm_primary.n_total:,}"` unique visitors over `{python} f"{audit.elapsed_days:.1f}"` days, `new_page` converted at `{python} f"{res_primary.p_treatment * 100:.2f}%"` compared with `{python} f"{res_primary.p_control * 100:.2f}%"` for `old_page`—a relative difference of `{python} f"{res_primary.rel_lift * 100:+.2f}%"`, which sits well within normal random noise.
+- Same conclusion under stricter data cleaning: Removing all `{python} f"{audit.n_contaminated_users:,}"` visitors who ever had a mismatched page log gives almost the exact same result (`{python} f"{res_strict.rel_lift * 100:+.2f}%"` relative difference).
+- Balanced traffic, but a logging bug needs fixing: Visitors were split evenly between the two pages, so the randomization itself worked as intended. However, `{python} f"{audit.pct_misaligned:.2f}%"` of raw records (`{python} f"{audit.n_misaligned_total:,}"` rows) recorded the wrong landing page for a visitor's assigned group every day of the run, which engineering should fix before future tests.
+- Original goal required far more traffic: Reliably catching the tiny `{python} f"+{REL_TARGET * 100:.2f}%"` relative target improvement would require `{python} f"{n_req_total / 1e6:.2f}"` million total visitors (about `{python} f"{days_needed_target / 365.25:.1f}"` years at `{python} f"{daily_clean_users:,.0f}"` visitors per day). At this sample size, the test only had a `{python} f"{achieved_power_target * 100:.1f}%"` chance of detecting a gain that small, and could only reliably pick up a shift of at least `{python} f"+{mde_80_rel * 100:.2f}%"` relative.
+
+```{python}
+#| fig-cap: "Headline 95% confidence interval for the relative conversion lift (Delta method, primary cleaned sample) compared against zero effect and the desired +0.35% relative lift target."
+fig, ax = plt.subplots(figsize=(10.2, 3.3))
+
+rel_est_pct = res_primary.rel_lift * 100.0
+rel_lo_pct = res_primary.ci_rel_low * 100.0
+rel_hi_pct = res_primary.ci_rel_high * 100.0
+rel_err_pct = rel_hi_pct - rel_est_pct
+target_pct = REL_TARGET * 100.0
+
+ax.axvline(0.0, color=COLORS["bound"], linestyle="--", linewidth=1.6, zorder=2)
+ax.axvline(target_pct, color=COLORS["accent"], linestyle="-.", linewidth=1.8, zorder=2)
+
+ax.errorbar(
+    x=rel_est_pct,
+    y=0.0,
+    xerr=rel_err_pct,
+    fmt="o",
+    color=COLORS["control"],
+    ecolor=COLORS["control"],
+    elinewidth=3.2,
+    capsize=9,
+    capthick=2.2,
+    markersize=9.5,
+    zorder=4,
+)
+
+# Direct value labels with clear vertical separation
+ax.text(
+    rel_est_pct,
+    0.18,
+    f"Observed: {rel_est_pct:+.2f}%",
+    ha="center",
+    va="bottom",
+    fontsize=9.5,
+    fontweight="bold",
+    color=COLORS["control"],
+)
+ax.text(
+    rel_lo_pct,
+    -0.20,
+    f"{rel_lo_pct:+.2f}%",
+    ha="center",
+    va="top",
+    fontsize=9.0,
+    fontweight="bold",
+    color=COLORS["control"],
+)
+ax.text(
+    rel_hi_pct,
+    -0.20,
+    f"{rel_hi_pct:+.2f}%",
+    ha="center",
+    va="top",
+    fontsize=9.0,
+    fontweight="bold",
+    color=COLORS["control"],
+)
+
+span = max(rel_hi_pct, target_pct) - rel_lo_pct
+x_pad = span * 0.18
+ax.set_xlim(rel_lo_pct - x_pad, max(rel_hi_pct, target_pct) + x_pad)
+ax.set_ylim(-0.55, 0.55)
+ax.set_yticks([])
+ax.set_xlabel("Relative Conversion Lift vs. Control (%)")
+ax.set_title(
+    f"Observed Relative Lift & 95% CI vs. Desired Target (p = {res_primary.p_value_two_sided:.4f}, n = {srm_primary.n_total:,})",
+    pad=34,
+)
+
+top_handles = [
+    Line2D([0], [0], color=COLORS["bound"], linestyle="--", lw=1.6, label="No effect (0.00%)"),
+    Line2D([0], [0], color=COLORS["accent"], linestyle="-.", lw=1.8, label=f"Desired target (+{target_pct:.2f}% rel)"),
+    Line2D(
+        [0],
+        [0],
+        color=COLORS["control"],
+        marker="o",
+        lw=2.8,
+        markersize=7.5,
+        label=f"95% CI: [{rel_lo_pct:+.2f}%, {rel_hi_pct:+.2f}%]",
+    ),
+]
+ax.legend(
+    handles=top_handles,
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.02),
+    ncol=3,
+    frameon=False,
+    fontsize=9.0,
+)
+
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## 1. Experiment Design: Metric Specification & Unit of Diversion
+
+Before auditing raw logs or running hypothesis tests, we specify what is being measured, what counts as practically meaningful, and how traffic is randomized.
+
+```{python}
+spec_table = pd.DataFrame(
+    {
+        "Design Dimension": [
+            "Experiment Arms & Allocation",
+            "Primary Evaluation Metric",
+            "Effect-Size Parameterizations",
+            "Decision & Practical Significance Thresholds",
+            "Invariant (Sanity-Check) Metrics",
+            "Unit of Diversion",
+            "Unit of Analysis",
+            "Observed Telemetry Schema & Window",
+        ],
+        "Specification": [
+            "control (old_page) vs. treatment (new_page); planned 50/50 split",
+            "User-level conversion probability p_hat = sum(Y_i) / N, with binary Y_i in {0, 1} (converted)",
+            "Absolute lift (p_T - p_C in pp, unpooled Wald CI) & relative lift (p_T / p_C - 1 in %, Delta-method CI)",
+            (
+                f"Two-sided alpha = {ALPHA:.2f}, target power = {TARGET_POWER * 100:.0f}%, "
+                f"d_min = +{REL_TARGET * 100:.2f}% rel (+{MDE_TARGET_ABS * 100:.3f} pp over {P0 * 100:.0f}% baseline)"
+            ),
+            (
+                f"Unique user_id 50/50 split (SRM chi-square at alpha = {SRM_ALPHA}); "
+                "100% (group, landing_page) routing alignment; daily volume stability"
+            ),
+            "user_id (user-level randomization for cross-session UX consistency)",
+            f"Unique user_id post-deduplication (1 row = 1 user; {audit.n_unique_users:,} unique users from {audit.n_rows:,} raw rows)",
+            (
+                f"{audit.n_cols} columns ({', '.join(raw_df.columns)}); "
+                f"{audit.elapsed_days:.2f} elapsed days across {audit.n_calendar_dates} calendar dates"
+            ),
+        ],
+    }
+)
+style_table(spec_table)
+```
+
+### Metric Being Measured
+
+- User-level conversion probability (not event-level rate): The primary evaluation metric is the unique-user landing-page conversion probability:
+  $$\hat{p}_g = \frac{X_g}{N_g} = \frac{1}{N_g} \sum_{i \in g} Y_i, \qquad Y_i \in \{0, 1\},\quad g \in \{\text{control}, \text{treatment}\}$$
+  Because each unique `user_id` contributes a single binary outcome $Y_i$ after deduplication, $\hat{p}_g$ is bounded in $[0, 1]$ and follows a Binomial count model ($X_g \sim \text{Binomial}(N_g, p_g)$) rather than an event-level rate (conversions per total pageview) where repeat visitors could disproportionately weight the denominator and violate independence.
+- Statistical vs. practical significance ($d_{\min}$): Rejecting the null hypothesis ($H_0: p_T - p_C = 0$) at two-sided $\alpha =$ `{python} f"{ALPHA:.2f}"` establishes *statistical* significance, whereas launching requires clearing the pre-experiment *practical* significance threshold of `{python} f"+{REL_TARGET * 100:.2f}%"` relative (`{python} f"+{MDE_TARGET_ABS * 100:.3f}"` pp over the `{python} f"{P0 * 100:.0f}%"` historical baseline $p_0$). Reporting both the absolute difference and the relative-lift 95% CI lets us evaluate statistical significance and business materiality jointly.
+- Invariant vs. evaluation metrics: Pre-inference sanity checks are strictly separated from `converted`. We treat the unique-user arm split (population sizing invariant, SRM threshold $p <$ `{python} f"{SRM_ALPHA}"`) and assignment-to-page routing fidelity (`control` $\leftrightarrow$ `old_page`, `treatment` $\leftrightarrow$ `new_page`) as invariants that must hold before trusting any conversion inference.
+- Telemetry scope & unobserved guardrails: The exported dataset contains only `{python} f"{audit.n_cols}"` columns (`{python} ", ".join(raw_df.columns)`). It does not include downstream funnel steps, revenue per user, page-load latency, bounce rate, or an explicit conversion-attribution window linking `timestamp` to completion—so `converted` is evaluated strictly as an atomic visit-level binary indicator without secondary guardrail trade-offs.
+
+### Unit of Diversion vs. Unit of Analysis
+
+- Why divert by `user_id`: A landing-page redesign is a visibly user-facing experience. Event- or pageview-level diversion would cause returning visitors to flip between `old_page` and `new_page` across visits, degrading UX consistency and introducing carryover/learning noise. Diverting on `user_id` keeps each visitor anchored to one experience across sessions (with the standard production caveat that if `user_id` is backed by an anonymous browser cookie rather than an authenticated account ID, cookie clearing or cross-device browsing can still leak the same person into both arms).
+- Why `Unit of Diversion = Unit of Analysis` matters for variance: After deduplicating to one qualifying visit per `user_id`, the unit of diversion (`user_id`) matches the unit of analysis (the denominator $N_g$ of $\hat{p}_g$). Under this 1:1 alignment, observations are independent across units, which is why the analytical Binomial variance ($\text{Var}(\hat{p}_g) = p_g(1 - p_g)/N_g$), pooled two-proportion $z$-test, and first-order Delta-method relative CI are statistically valid without cluster-robust standard errors or empirical A/A bootstrapping. By contrast, analyzing raw session rows without deduplication would make the unit of diversion (`user_id`) *coarser* than the unit of analysis (visit/row), introducing within-user correlation that causes naive Binomial SEs to underestimate true variance and inflate Type I error.
+- Observed diversion leakage in raw logs: Raw telemetry (`{python} f"{audit.n_rows:,}"` rows across `{python} f"{audit.n_unique_users:,}"` unique users) reveals `{python} f"{audit.n_duplicated_users:,}"` repeat `user_id`s—of which `{python} f"{audit.n_same_group_both_pages:,}"` remained in the same `group` but were rendered both landing pages (routing/caching bug), `{python} f"{audit.n_switched_group_same_page:,}"` switched `group` across records (a direct violation of sticky `user_id` diversion), and only `{python} f"{audit.n_aligned_only_dup_users:,}"` logged an aligned repeat visit. Section 2 quantifies this leakage and evaluates two deduplication policies to restore a clean 1:1 `user_id` unit of analysis.
+
+---
+
+## 2. Experiment Integrity & Randomization Audit (SRM)
+
+Before evaluating conversion outcomes, we audit schema completeness, `(group, landing_page)` alignment, duplicate `user_id` patterns, and assignment balance via `ab_testing.integrity`.
+
+```{python}
+aligned_dup_label = (
+    f"{audit.n_aligned_only_dup_users:,} (user_id={', '.join(map(str, audit.aligned_only_dup_user_ids))})"
+    if audit.aligned_only_dup_user_ids
+    else "0"
+)
+audit_table = pd.DataFrame(
+    {
+        "Integrity Dimension": [
+            "Raw exported rows",
+            "Unique user_id count",
+            "Missing cells / exact duplicate rows / invalid domain values",
+            "Misaligned rows (total | control+new_page / treatment+old_page)",
+            "Contaminated users (users with >= 1 misaligned row)",
+            "  - Same group, exposed to both pages",
+            "  - Switched group, saw same page",
+            "  - Misaligned visit logged before vs. after aligned visit",
+            "  - Contaminated users with conflicting conversion outcomes",
+            "Aligned-only repeat users (both rows valid)",
+            "Elapsed experiment window",
+        ],
+        "Observed Value": [
+            f"{audit.n_rows:,}",
+            f"{audit.n_unique_users:,}",
+            f"{audit.n_missing_cells} / {audit.n_exact_duplicate_rows} / "
+            f"{audit.n_invalid_groups + audit.n_invalid_pages + audit.n_invalid_outcomes}",
+            f"{audit.n_misaligned_total:,} ({audit.pct_misaligned:.2f}% | "
+            f"{audit.n_misaligned_control:,} / {audit.n_misaligned_treatment:,})",
+            f"{audit.n_contaminated_users:,}",
+            f"{audit.n_same_group_both_pages:,}",
+            f"{audit.n_switched_group_same_page:,}",
+            f"{audit.n_misaligned_before_aligned:,} before / {audit.n_aligned_before_misaligned:,} after",
+            f"{audit.n_conflicting_outcomes:,}",
+            aligned_dup_label,
+            f"{audit.elapsed_days:.2f} days ({audit.ts_min.strftime('%Y-%m-%d %H:%M')} to "
+            f"{audit.ts_max.strftime('%Y-%m-%d %H:%M')})",
+        ],
+    }
+)
+style_table(audit_table)
+```
+
+Misaligned rows are symmetric across arms (`{python} f"{audit.n_misaligned_control:,}"` in `control` vs. `{python} f"{audit.n_misaligned_treatment:,}"` in `treatment`), and `{python} f"{audit.n_misaligned_with_aligned_pair:,}"` of `{python} f"{audit.n_misaligned_total:,}"` misaligned records belong to users who also logged an aligned record—roughly half (`{python} f"{audit.n_misaligned_before_aligned:,}"`) logged the misaligned visit *before* their aligned visit. To bracket carryover exposure against post-treatment selection bias, we evaluate two cleaning policies:
+
+1. Primary Policy (`drop_misaligned_first_visit`): Remove misaligned rows first so corrupted logs cannot win chronological deduplication, then retain each user's earliest valid visit (`{python} f"{primary_clean.n_final_rows:,}"` unique users retained; `{python} f"{primary_clean.pct_raw_retained:.2f}%"` of raw rows). Preserves full-sample ITT coverage, at the cost of retaining users whose first logged visit was misaligned.
+2. Strict Sensitivity Policy (`exclude_contaminated_users`): Exclude all `{python} f"{audit.n_contaminated_users:,}"` users who ever experienced a misaligned event (dual-exposed or group-switched units), then keep the earliest visit for aligned repeat users (`{python} f"{strict_clean.n_final_rows:,}"` unique users retained; `{python} f"{strict_clean.pct_raw_retained:.2f}%"` of raw rows). Eliminates carryover exposure completely, at the cost of post-assignment filtering.
+
+```{python}
+#| fig-cap: "Daily total raw session volume (top) and daily misaligned logging rate (bottom) across the experiment window."
+fig, axes = plt.subplots(2, 1, figsize=(10.5, 6.8), sharex=True)
+x_min = daily["date"].min() - pd.Timedelta(hours=14)
+x_max = daily["date"].max() + pd.Timedelta(hours=14)
+
+# Top panel: daily total raw sessions (treatment share reported in title to avoid line overplotting)
+axes[0].plot(
+    daily["date"],
+    daily["total_rows"],
+    marker="o",
+    linewidth=2.2,
+    color=COLORS["control"],
+    label="Total raw sessions / day",
+)
+axes[0].set_title(
+    f"Daily Raw Session Volume ({audit.n_rows:,} Rows; Treatment Share {daily['treatment_share_pct'].min():.2f}%–{daily['treatment_share_pct'].max():.2f}%)",
+    pad=30,
+)
+axes[0].set_ylabel("Sessions / Day")
+axes[0].set_ylim(0, daily["total_rows"].max() * 1.24)
+axes[0].legend(
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=1,
+    frameon=False,
+)
+axes[0].annotate(
+    f"Partial day 1\n(starts {audit.ts_min.strftime('%H:%M')})",
+    xy=(daily["date"].iloc[0], daily["total_rows"].iloc[0]),
+    xytext=(daily["date"].iloc[2], daily["total_rows"].iloc[0] * 0.65),
+    arrowprops={"arrowstyle": "->", "color": COLORS["muted"], "lw": 1.2},
+    fontsize=9,
+    color=COLORS["bound"],
+)
+axes[0].annotate(
+    f"Partial final day\n(ends {audit.ts_max.strftime('%H:%M')})",
+    xy=(daily["date"].iloc[-1], daily["total_rows"].iloc[-1]),
+    xytext=(daily["date"].iloc[-5], daily["total_rows"].iloc[-1] * 0.65),
+    arrowprops={"arrowstyle": "->", "color": COLORS["muted"], "lw": 1.2},
+    fontsize=9,
+    color=COLORS["bound"],
+)
+
+# Bottom panel: daily misalignment rate
+axes[1].bar(
+    daily["date"],
+    daily["misaligned_pct"],
+    color=COLORS["danger"],
+    alpha=0.80,
+    width=0.72,
+    label="Daily misaligned rate",
+)
+axes[1].axhline(
+    audit.pct_misaligned,
+    color=COLORS["bound"],
+    linestyle="--",
+    linewidth=1.6,
+    label=f"Overall mean ({audit.pct_misaligned:.2f}%)",
+)
+axes[1].set_title(
+    f"Daily Misaligned Record Rate (Range: {daily['misaligned_pct'].min():.2f}%–{daily['misaligned_pct'].max():.2f}% — Persistent Bug)",
+    pad=30,
+)
+axes[1].set_ylabel("Misaligned Rows (%)")
+axes[1].set_xlabel("Date")
+axes[1].set_xlim(x_min, x_max)
+axes[1].set_ylim(0, daily["misaligned_pct"].max() * 1.28)
+axes[1].legend(
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=2,
+    frameon=False,
+)
+
+axes[1].xaxis.set_major_locator(mdates.DayLocator(interval=2))
+axes[1].xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
+plt.xticks(rotation=35, ha="right")
+plt.tight_layout(h_pad=2.2)
+plt.show()
+```
+
+### Sample Ratio Mismatch (SRM) Diagnostics
+
+Both cleaning policies maintain a balanced 50/50 split with no statistical evidence of Sample Ratio Mismatch (using a standard SRM alert threshold of $p <$ `{python} f"{SRM_ALPHA}"`):
+
+```{python}
+srm_df = pd.DataFrame(
+    {
+        "Cleaning Policy": [
+            "Primary (drop misaligned, first visit)",
+            "Strict Sensitivity (exclude contaminated users)",
+        ],
+        "Control Users": [f"{srm_primary.n_control:,}", f"{srm_strict.n_control:,}"],
+        "Treatment Users": [f"{srm_primary.n_treatment:,}", f"{srm_strict.n_treatment:,}"],
+        "Treatment Share": [
+            f"{srm_primary.observed_treatment_share * 100:.4f}%",
+            f"{srm_strict.observed_treatment_share * 100:.4f}%",
+        ],
+        "Chi-Square (df=1)": [
+            f"{srm_primary.chi2_stat:.4f}",
+            f"{srm_strict.chi2_stat:.4f}",
+        ],
+        "SRM p-Value": [f"{srm_primary.p_value:.4f}", f"{srm_strict.p_value:.4f}"],
+        "Status": [
+            "Pass" if srm_primary.p_value >= SRM_ALPHA else "SRM Alert",
+            "Pass" if srm_strict.p_value >= SRM_ALPHA else "SRM Alert",
+        ],
+    }
+)
+style_table(srm_df)
+```
+
+#### Daily SRM (Benjamini–Hochberg FDR) & Temporal Stability
+
+Aggregate SRM can mask opposing day-level traffic imbalances. Testing every calendar day (`{python} len(daily_srm)` days, including `{python} n_partial_days` partial boundary days) with Benjamini–Hochberg FDR control at $q <$ `{python} f"{SRM_ALPHA}"` confirms zero daily SRM alerts (`{python} n_srm_alerts_bh` alerts; minimum raw daily $p =$ `{python} f"{min_daily_srm_p:.4f}"`, minimum BH-adjusted $q =$ `{python} f"{min_daily_srm_q:.4f}"`), and daily conversion differences fluctuate stably around zero without novelty decay:
+
+```{python}
+#| code-summary: "Show daily SRM and temporal conversion stability chart code"
+#| fig-cap: "Top: Daily cleaned treatment share and Benjamini–Hochberg FDR SRM status across all 23 calendar days (shaded markers indicate partial boundary days). Bottom: Daily absolute conversion difference (new_page − old_page) with ±95% Wald CIs showing no directional trend or novelty effect."
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10.2, 6.2), sharex=True)
+
+full_mask = ~daily_srm["is_partial_day"]
+part_mask = daily_srm["is_partial_day"]
+
+ax1.axhline(50.0, color=COLORS["bound"], linestyle="--", linewidth=1.4, label="Expected 50.0% split")
+ax1.plot(daily_srm["date"], daily_srm["treatment_share_pct"], color=COLORS["control"], lw=1.8, alpha=0.85)
+ax1.scatter(
+    daily_srm.loc[full_mask, "date"],
+    daily_srm.loc[full_mask, "treatment_share_pct"],
+    color=COLORS["control"],
+    s=42,
+    zorder=4,
+    label="Full day (BH-FDR SRM pass)",
+)
+ax1.scatter(
+    daily_srm.loc[part_mask, "date"],
+    daily_srm.loc[part_mask, "treatment_share_pct"],
+    facecolors="white",
+    edgecolors=COLORS["treatment"],
+    s=54,
+    linewidths=1.8,
+    zorder=5,
+    label="Partial boundary day (<50% median volume)",
+)
+ax1.set_ylabel("Treatment Share (%)")
+ax1.set_ylim(47.5, 52.5)
+ax1.set_title(
+    f"Daily SRM & Conversion Stability ({n_srm_alerts_bh} BH-FDR Alerts; Min Daily q = {min_daily_srm_q:.3f})",
+    fontsize=12.0,
+    fontweight="bold",
+    pad=28,
+)
+ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=False, fontsize=8.4)
+sns.despine(ax=ax1)
+
+z_95 = res_primary.z_crit
+ax2.axhline(0.0, color=COLORS["bound"], linestyle="--", linewidth=1.4, label="No difference (0.0 pp)")
+ax2.axhline(
+    res_primary.diff_abs * 100.0,
+    color=COLORS["treatment"],
+    linestyle="-.",
+    linewidth=1.5,
+    label=f"Pooled lift ({res_primary.diff_abs * 100:+.3f} pp)",
+)
+ax2.errorbar(
+    daily_srm["date"],
+    daily_srm["diff_abs"] * 100.0,
+    yerr=z_95 * daily_srm["se_diff"] * 100.0,
+    fmt="o",
+    color=COLORS["accent"],
+    ecolor=COLORS["muted"],
+    elinewidth=1.4,
+    capsize=3,
+    markersize=5.5,
+    zorder=4,
+    label="Daily lift (±95% Wald CI)",
+)
+ax2.set_ylabel("Daily Lift (pp)")
+ax2.set_xlabel("Calendar Date (UTC)")
+ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
+ax2.set_ylim(-2.6, 3.0)
+ax2.legend(loc="upper right", frameon=True, fontsize=8.4)
+sns.despine(ax=ax2)
+
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## 3. Power, MDE Sizing & Monte Carlo Calibration
+
+Pre-experiment design inputs specify a `{python} f"{P0 * 100:.2f}%"` historical baseline conversion rate ($p_0$) and a `{python} f"+{REL_TARGET * 100:.2f}%"` target relative lift—equivalent to only `{python} f"+{MDE_TARGET_ABS * 100:.3f}"` percentage points (`{python} f"{MDE_TARGET_ABS * 10_000:.1f}"` incremental conversions per 10,000 visitors). Because required sample size scales as $1/\Delta^2$, evaluating this target at `{python} f"~{n_avg_primary:,.0f}"` users per arm is severely underpowered.
+
+To verify both the asymptotic (Normal) power curve and the Delta-method relative-lift 95% CI coverage under finite-sample binomial counts, we run `{python} f"{N_SIMS:,}"` vectorized Monte Carlo trials at $H_0$ (`0.00%` lift) and two $H_1$ regimes (`{python} f"+{REL_TARGET * 100:.2f}%"` relative target and the `{python} f"{TARGET_POWER * 100:.0f}%"`-power MDE of `{python} f"+{mde_80_rel * 100:.2f}%"` relative):
+
+```{python}
+calibration_df = pd.DataFrame(
+    {
+        "Simulation Regime": [
+            "H0: No Effect (0.00% rel)",
+            f"H1: Target Lift (+{REL_TARGET * 100:.2f}% rel / +{MDE_TARGET_ABS * 100:.3f} pp)",
+            f"H1: 80%-Power MDE (+{mde_80_rel * 100:.2f}% rel / +{mde_80_abs * 100:.3f} pp)",
+        ],
+        "Asymptotic (Normal) Rate": [
+            f"{mc_h0.asymptotic_rate * 100:.2f}%",
+            f"{mc_h1_target.asymptotic_rate * 100:.2f}%",
+            f"{mc_h1_mde80.asymptotic_rate * 100:.2f}%",
+        ],
+        f"MC Empirical Rate ({N_SIMS:,} trials)": [
+            f"{mc_h0.empirical_reject_rate * 100:.2f}%",
+            f"{mc_h1_target.empirical_reject_rate * 100:.2f}%",
+            f"{mc_h1_mde80.empirical_reject_rate * 100:.2f}%",
+        ],
+        "95% MC CI (Reject Rate)": [
+            f"[{mc_h0.reject_ci_low * 100:.2f}%, {mc_h0.reject_ci_high * 100:.2f}%]",
+            f"[{mc_h1_target.reject_ci_low * 100:.2f}%, {mc_h1_target.reject_ci_high * 100:.2f}%]",
+            f"[{mc_h1_mde80.reject_ci_low * 100:.2f}%, {mc_h1_mde80.reject_ci_high * 100:.2f}%]",
+        ],
+        "Delta-Method 95% CI Coverage (95% MC CI)": [
+            f"{mc_h0.delta_ci_coverage * 100:.2f}% [{mc_h0.coverage_ci_low * 100:.2f}%, {mc_h0.coverage_ci_high * 100:.2f}%]",
+            f"{mc_h1_target.delta_ci_coverage * 100:.2f}% [{mc_h1_target.coverage_ci_low * 100:.2f}%, {mc_h1_target.coverage_ci_high * 100:.2f}%]",
+            f"{mc_h1_mde80.delta_ci_coverage * 100:.2f}% [{mc_h1_mde80.coverage_ci_low * 100:.2f}%, {mc_h1_mde80.coverage_ci_high * 100:.2f}%]",
+        ],
+    }
+)
+style_table(calibration_df)
+```
+
+```{python}
+#| fig-cap: "Asymptotic (Normal) two-sided power curve at the observed sample size per arm, verified against 50,000-trial binomial Monte Carlo estimates under H0 and H1."
+rel_grid = np.linspace(0.0, 0.045, 300)
+asymp_power_pct = np.array(
+    [two_sided_power(P0, P0 * r, n_avg_primary, alpha=ALPHA) * 100.0 for r in rel_grid]
+)
+
+fig, ax = plt.subplots(figsize=(10.2, 4.9))
+ax.plot(
+    rel_grid * 100.0,
+    asymp_power_pct,
+    color=COLORS["control"],
+    linewidth=2.4,
+    label=f"Asymptotic (Normal) power (n = {n_avg_primary:,.0f}/arm)",
+)
+
+# Structural reference boundaries in dark charcoal
+ax.axhline(
+    TARGET_POWER * 100.0,
+    color=COLORS["bound"],
+    linestyle="--",
+    linewidth=1.4,
+    label=f"Target power ({TARGET_POWER * 100:.0f}%)",
+)
+ax.axhline(
+    ALPHA * 100.0,
+    color=COLORS["muted"],
+    linestyle=":",
+    linewidth=1.3,
+    label=f"Nominal Type I error (α = {ALPHA * 100:.0f}%)",
+)
+ax.axvline(
+    mde_80_rel * 100.0,
+    color=COLORS["accent"],
+    linestyle="-.",
+    linewidth=1.4,
+    label=f"80%-power MDE (+{mde_80_rel * 100:.2f}% rel)",
+)
+
+# 50,000-trial MC verification points
+mc_x = np.array([0.0, REL_TARGET * 100.0, mde_80_rel * 100.0])
+mc_y = np.array(
+    [
+        mc_h0.empirical_reject_rate * 100.0,
+        mc_h1_target.empirical_reject_rate * 100.0,
+        mc_h1_mde80.empirical_reject_rate * 100.0,
+    ]
+)
+ax.scatter(
+    mc_x,
+    mc_y,
+    color=COLORS["danger"],
+    edgecolor="white",
+    linewidth=0.8,
+    s=75,
+    zorder=5,
+    clip_on=False,
+    label=f"Monte Carlo binomial ({N_SIMS:,} trials)",
+)
+
+ax.annotate(
+    f"Target: +{REL_TARGET * 100:.2f}% rel\nMC Power = {mc_h1_target.empirical_reject_rate * 100:.1f}%",
+    xy=(REL_TARGET * 100.0, mc_h1_target.empirical_reject_rate * 100.0),
+    xytext=(0.35, 38.0),
+    arrowprops={"arrowstyle": "->", "color": COLORS["danger"], "lw": 1.4},
+    fontsize=9.2,
+    fontweight="bold",
+    color=COLORS["danger"],
+    bbox={"boxstyle": "round,pad=0.3", "fc": "#fff5f5", "ec": COLORS["danger"]},
+)
+ax.annotate(
+    f"80% power at +{mde_80_rel * 100:.2f}% rel\n(+{mde_80_abs * 100:.3f} pp)",
+    xy=(mde_80_rel * 100.0, mc_h1_mde80.empirical_reject_rate * 100.0),
+    xytext=(3.10, 56.0),
+    arrowprops={"arrowstyle": "->", "color": COLORS["accent"], "lw": 1.4},
+    fontsize=9.2,
+    fontweight="bold",
+    color=COLORS["bound"],
+    bbox={"boxstyle": "round,pad=0.3", "fc": "#f0fbf9", "ec": COLORS["accent"]},
+)
+
+ax.set_title(
+    f"Power Curve vs. {N_SIMS:,}-Trial Monte Carlo Calibration (Baseline $p_0$ = {P0 * 100:.0f}%, $\\alpha$ = {ALPHA:.2f})",
+    pad=44,
+)
+ax.set_xlabel("True Relative Lift Over Baseline (%)")
+ax.set_ylabel("Rejection Probability / Power (%)")
+ax.set_xlim(0.0, 4.5)
+ax.set_ylim(0.0, 105.0)
+ax.legend(
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=3,
+    frameon=False,
+    fontsize=8.8,
+)
+plt.tight_layout(h_pad=2.2)
+plt.show()
+```
+
+### Runtime Sizing Scenarios
+
+```{python}
+scenarios = [
+    (f"Stated target (+{REL_TARGET * 100:.2f}% rel)", REL_TARGET),
+    ("Moderate lift (+1.00% rel)", 0.0100),
+    (f"Observed {audit.elapsed_days:.0f}-day capacity (+{mde_80_rel * 100:.2f}% rel)", mde_80_rel),
+]
+sizing_rows = []
+for label, rel_eff in scenarios:
+    req_tot = 2.0 * required_sample_size_per_arm(
+        P0, P0 * rel_eff, alpha=ALPHA, power=TARGET_POWER
+    )
+    days_req = req_tot / daily_clean_users
+    runtime_str = (
+        f"{days_req / 365.25:.1f} years"
+        if days_req >= 365
+        else (f"{days_req / 30.44:.1f} months" if days_req >= 60 else f"{days_req:.1f} days")
+    )
+    sizing_rows.append(
+        {
+            "Target Scenario": label,
+            "Target Rate": f"{P0 * (1.0 + rel_eff) * 100:.3f}%",
+            "Required Total Users": f"{req_tot:,.0f}",
+            f"Est. Runtime ({daily_clean_users:,.0f} users/day)": runtime_str,
+        }
+    )
+style_table(pd.DataFrame(sizing_rows))
+```
+
+---
+
+## 4. Two-Proportion Inference & Sensitivity Analysis
+
+We evaluate `new_page` against `old_page` using an asymptotic two-proportion $z$-test (pooled null SE), an unpooled Wald 95% CI for absolute lift, and the first-order Delta method for relative lift ($\hat{p}_T / \hat{p}_C - 1$) across both cleaning policies.
+
+```{python}
+inference_df = pd.DataFrame(
+    {
+        "Metric": [
+            "Control Rate (old_page)",
+            "Treatment Rate (new_page)",
+            "Absolute Difference (pp)",
+            "95% CI — Absolute (pp)",
+            "Relative Lift (%)",
+            "95% CI — Relative (Delta Method)",
+            "z-Statistic (Pooled SE)",
+            "Two-Sided p-Value",
+        ],
+        "Primary Policy (Drop Misaligned)": [
+            f"{res_primary.p_control * 100:.4f}% ({res_primary.x_control:,} / {res_primary.n_control:,})",
+            f"{res_primary.p_treatment * 100:.4f}% ({res_primary.x_treatment:,} / {res_primary.n_treatment:,})",
+            f"{res_primary.diff_abs * 100:+.4f} pp",
+            f"[{res_primary.ci_abs_low * 100:+.4f}, {res_primary.ci_abs_high * 100:+.4f}] pp",
+            f"{res_primary.rel_lift * 100:+.2f}%",
+            f"[{res_primary.ci_rel_low * 100:+.2f}%, {res_primary.ci_rel_high * 100:+.2f}%]",
+            f"{res_primary.z_stat:+.4f}",
+            f"{res_primary.p_value_two_sided:.4f}",
+        ],
+        "Strict Policy (Exclude Contaminated)": [
+            f"{res_strict.p_control * 100:.4f}% ({res_strict.x_control:,} / {res_strict.n_control:,})",
+            f"{res_strict.p_treatment * 100:.4f}% ({res_strict.x_treatment:,} / {res_strict.n_treatment:,})",
+            f"{res_strict.diff_abs * 100:+.4f} pp",
+            f"[{res_strict.ci_abs_low * 100:+.4f}, {res_strict.ci_abs_high * 100:+.4f}] pp",
+            f"{res_strict.rel_lift * 100:+.2f}%",
+            f"[{res_strict.ci_rel_low * 100:+.2f}%, {res_strict.ci_rel_high * 100:+.2f}%]",
+            f"{res_strict.z_stat:+.4f}",
+            f"{res_strict.p_value_two_sided:.4f}",
+        ],
+    }
+)
+style_table(inference_df)
+```
+
+```{python}
+#| fig-cap: "Point estimates and 95% confidence intervals under both cleaning policies in absolute percentage points (top) and Delta-method relative lift (bottom), compared against zero effect and the stated +0.35% relative target."
+fig, axes = plt.subplots(2, 1, figsize=(10.2, 6.6))
+
+policies = [
+    ("Primary\n(drop misaligned)", res_primary, COLORS["control"], 0.25),
+    ("Strict\n(exclude contaminated)", res_strict, COLORS["treatment"], -0.25),
+]
+
+# Top panel: Absolute difference (pp)
+ax0 = axes[0]
+ax0.axvline(0.0, color=COLORS["bound"], linestyle="--", linewidth=1.5, label="No effect (0.00 pp)")
+ax0.axvline(
+    MDE_TARGET_ABS * 100.0,
+    color=COLORS["accent"],
+    linestyle="-.",
+    linewidth=1.6,
+    label=f"Target (+{MDE_TARGET_ABS * 100:.3f} pp)",
+)
+for label, res, col, y_pos in policies:
+    err = (res.ci_abs_high - res.diff_abs) * 100.0
+    ax0.errorbar(
+        x=res.diff_abs * 100.0,
+        y=y_pos,
+        xerr=err,
+        fmt="o",
+        color=col,
+        ecolor=col,
+        elinewidth=2.8,
+        capsize=7,
+        markersize=8,
+        label=f"{label.replace(chr(10), ' ')}: {res.diff_abs * 100:+.3f} pp",
+    )
+    ax0.text(
+        res.diff_abs * 100.0,
+        y_pos + 0.14,
+        f"{res.diff_abs * 100:+.3f} pp [{res.ci_abs_low * 100:+.3f}, {res.ci_abs_high * 100:+.3f}]",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color=col,
+    )
+abs_lo = min(res_primary.ci_abs_low, res_strict.ci_abs_low) * 100.0
+abs_hi = max(res_primary.ci_abs_high, res_strict.ci_abs_high, MDE_TARGET_ABS) * 100.0
+abs_pad = (abs_hi - abs_lo) * 0.22
+ax0.set_title("95% Confidence Interval — Absolute Conversion Difference (pp)", pad=44)
+ax0.set_xlabel("Treatment − Control Conversion Rate (percentage points)")
+ax0.set_yticks([0.25, -0.25])
+ax0.set_yticklabels(["Primary", "Strict"])
+ax0.set_xlim(abs_lo - abs_pad, abs_hi + abs_pad)
+ax0.set_ylim(-0.62, 0.72)
+ax0_handles = [
+    Line2D([0], [0], color=COLORS["bound"], linestyle="--", lw=1.5, label="No effect (0.00 pp)"),
+    Line2D([0], [0], color=COLORS["accent"], linestyle="-.", lw=1.6, label=f"Target (+{MDE_TARGET_ABS * 100:.3f} pp)"),
+    Line2D([0], [0], color=COLORS["control"], marker="o", lw=2.4, markersize=7, label=f"Primary: {res_primary.diff_abs * 100:+.3f} pp"),
+    Line2D([0], [0], color=COLORS["treatment"], marker="o", lw=2.4, markersize=7, label=f"Strict: {res_strict.diff_abs * 100:+.3f} pp"),
+]
+ax0.legend(
+    handles=ax0_handles,
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=2,
+    frameon=False,
+    fontsize=8.8,
+)
+
+# Bottom panel: Relative lift (%)
+ax1 = axes[1]
+ax1.axvline(0.0, color=COLORS["bound"], linestyle="--", linewidth=1.5, label="No effect (0.00%)")
+ax1.axvline(
+    REL_TARGET * 100.0,
+    color=COLORS["accent"],
+    linestyle="-.",
+    linewidth=1.6,
+    label=f"Target (+{REL_TARGET * 100:.2f}% rel)",
+)
+for label, res, col, y_pos in policies:
+    err = (res.ci_rel_high - res.rel_lift) * 100.0
+    ax1.errorbar(
+        x=res.rel_lift * 100.0,
+        y=y_pos,
+        xerr=err,
+        fmt="s",
+        color=col,
+        ecolor=col,
+        elinewidth=2.8,
+        capsize=7,
+        markersize=8,
+        label=f"{label.replace(chr(10), ' ')}: {res.rel_lift * 100:+.2f}%",
+    )
+    ax1.text(
+        res.rel_lift * 100.0,
+        y_pos + 0.14,
+        f"{res.rel_lift * 100:+.2f}% [{res.ci_rel_low * 100:+.2f}%, {res.ci_rel_high * 100:+.2f}%]",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color=col,
+    )
+rel_lo = min(res_primary.ci_rel_low, res_strict.ci_rel_low) * 100.0
+rel_hi = max(res_primary.ci_rel_high, res_strict.ci_rel_high, REL_TARGET) * 100.0
+rel_pad = (rel_hi - rel_lo) * 0.22
+ax1.set_title("95% Confidence Interval — Relative Lift (Delta Method, %)", pad=44)
+ax1.set_xlabel("Relative Change vs. Control (%)")
+ax1.set_yticks([0.25, -0.25])
+ax1.set_yticklabels(["Primary", "Strict"])
+ax1.set_xlim(rel_lo - rel_pad, rel_hi + rel_pad)
+ax1.set_ylim(-0.62, 0.72)
+ax1_handles = [
+    Line2D([0], [0], color=COLORS["bound"], linestyle="--", lw=1.5, label="No effect (0.00%)"),
+    Line2D([0], [0], color=COLORS["accent"], linestyle="-.", lw=1.6, label=f"Target (+{REL_TARGET * 100:.2f}% rel)"),
+    Line2D([0], [0], color=COLORS["control"], marker="s", lw=2.4, markersize=7, label=f"Primary: {res_primary.rel_lift * 100:+.2f}%"),
+    Line2D([0], [0], color=COLORS["treatment"], marker="s", lw=2.4, markersize=7, label=f"Strict: {res_strict.rel_lift * 100:+.2f}%"),
+]
+ax1.legend(
+    handles=ax1_handles,
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=2,
+    frameon=False,
+    fontsize=8.8,
+)
+
+plt.tight_layout(h_pad=2.2)
+plt.show()
+```
+
+Both policies agree closely: the point estimate trends negative (`{python} f"{res_primary.rel_lift * 100:+.2f}%"` primary vs. `{python} f"{res_strict.rel_lift * 100:+.2f}%"` strict), the two-sided 95% CI spans zero, and although the upper 95% bound (`{python} f"{res_primary.ci_rel_high * 100:+.2f}%"` relative) does not rule out `{python} f"+{REL_TARGET * 100:.2f}%"` given the limited precision around a sub-0.5% relative MDE, the data provide no evidence of conversion uplift.
+
+---
+
+## 5. Production Trade-offs & Methodological Boundaries
+
+- Fixed-horizon $z$-test & unit-of-analysis boundaries: The pooled $z$-test and Delta-method CI above assume a fixed, pre-specified horizon and independent user-level observations—which hold here specifically because post-deduplication `Unit of Diversion = Unit of Analysis` (`user_id`). Monitoring this test repeatedly and stopping on $p < 0.05$ breaks Type I error control; if early stopping is required, teams must commit to either a pre-specified Group Sequential Testing / Lan-DeMets $\alpha$-spending schedule (which still breaks under data-dependent peeking) or an always-valid inference framework (e.g., mSPRT / confidence sequences). Likewise, if future experiments evaluate visit- or pageview-level ratio metrics (e.g., CTR or revenue per session) while diverting by `user_id`, analytical Binomial SEs will understate variance and teams must switch to cluster-robust / Delta-method ratio-of-sums SEs or empirical A/A variance estimation.
+- Delta-method relative CI validity: First-order Delta-method intervals for $\hat{p}_T / \hat{p}_C - 1$ rely on the denominator $\hat{p}_C$ having a small coefficient of variation ($\text{SE}(\hat{p}_C)/\hat{p}_C \ll 1$). Here $\text{SE}(\hat{p}_C)/\hat{p}_C =$ `{python} f"{(np.sqrt(res_primary.p_control * (1 - res_primary.p_control) / res_primary.n_control) / res_primary.p_control):.4f}"`, which is why the `{python} f"{N_SIMS:,}"`-trial simulation confirms near-nominal `{python} f"{mc_h0.delta_ci_coverage * 100:.2f}%"` coverage. On sparse conversion rates or small traffic slices, Fieller's theorem or bootstrap intervals are preferable.
+- Upstream telemetry before post-hoc filtering: Post-hoc dropping of misaligned rows is an emergency diagnostic, not a substitute for clean bucketing. Because `{python} f"{audit.pct_misaligned:.2f}%"` of rows were misaligned across every day of the run—and `{python} f"{audit.n_conflicting_outcomes:,}"` contaminated users had conflicting outcomes across records—engineering should audit assignment-to-render routing (e.g., cache/CDN page serving or cookie-reset race conditions) before the next experiment.
+- Right-sizing MDE vs. variance reduction: At `{python} f"~{daily_clean_users:,.0f}"` daily users, a `{python} f"{audit.elapsed_days:.1f}"`-day (`{python} f"{elapsed_weeks:.1f}"`-week) experiment can reliably detect lifts around `{python} f"+{mde_80_rel * 100:.2f}%"` relative (`{python} f"+{mde_80_abs * 100:.3f}"` pp). Detecting smaller incremental UX changes requires either running higher-impact design iterations or applying pre-experiment covariate adjustment (e.g., CUPED / regression adjustment) where pre-period user activity is predictive of conversion.
+- Non-inferiority boundary: Failing to reject superiority (`p =` `{python} f"{res_primary.p_value_two_sided:.4f}"`) does not certify `new_page` as safe to ship for infrastructure cleanup; at two-sided 95% confidence (one-sided $\alpha = 0.025$), the observed interval `{python} f"[{res_primary.ci_rel_low * 100:+.2f}%, {res_primary.ci_rel_high * 100:+.2f}%]"` only establishes non-inferiority for degradation margins wider than `{python} f"{abs(res_primary.ci_rel_low) * 100:.2f}%"` relative (see [`03_non_inferiority_testing/`](../03_non_inferiority_testing/non_inferiority_testing.qmd)).

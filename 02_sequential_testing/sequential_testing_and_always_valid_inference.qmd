@@ -1,0 +1,1270 @@
+---
+title: "Sequential Testing, Alpha Spending & Always-Valid Inference"
+subtitle: "Monte Carlo Evaluation of Naive Peeking, O'Brien–Fleming, Kim–DeMets + Non-Binding Futility, mSPRT, and GAVI"
+author: "Andrew Johnson"
+date: last-modified
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    number-sections: false
+    code-fold: true
+    code-summary: "Show code"
+    embed-resources: false
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+
+from ab_testing.sequential import (
+    evaluate_gavi_paths,
+    evaluate_msprt_paths,
+    evaluate_stopping_rule,
+    gavi_equivalent_z_boundary,
+    gavi_optimal_rho,
+    msprt_equivalent_z_boundary,
+    mvn_cumulative_and_incremental,
+    mvn_fwer,
+    mvn_h1_power_and_asn,
+    simulate_adaptive_peeking_bias,
+    simulate_sequential_ab,
+    solve_lan_demets_boundaries,
+    solve_non_binding_futility_boundaries,
+    solve_obf_boundaries,
+    solve_pocock_boundaries,
+)
+
+sns.set_theme(style="whitegrid", context="notebook")
+COLORS = {
+    "naive": "#d62828",
+    "obf_path": "#2a9d8f",
+    "obf_bound": "#1d2d44",
+    "pocock": "#2b5c8f",
+    "msprt": "#e76f51",
+    "gavi": "#b56576",
+    "ld": "#6a4c93",
+    "futility": "#457b9d",
+    "boundary_ref": "#495057",
+    "neutral": "#6c757d",
+}
+
+
+def style_table(df: pd.DataFrame):
+    return df.style.hide(axis="index").set_table_attributes('class="table table-sm table-striped"')
+
+
+def fmt_range(a: float, b: float, fmt: str, suffix: str = "") -> str:
+    lo, hi = (a, b) if a <= b else (b, a)
+    s_lo, s_hi = format(lo, fmt), format(hi, fmt)
+    return f"{s_lo}{suffix}" if s_lo == s_hi else f"{s_lo}–{s_hi}{suffix}"
+
+
+# Single source of truth for simulation and boundary parameters
+SEED = 42
+N_SIMS = 50_000
+CHECKPOINTS = np.array([0.2, 0.4, 0.6, 0.8, 1.0])
+K = len(CHECKPOINTS)
+EARLY_LOOK_IDX = 1
+EARLY_LOOK_T = float(CHECKPOINTS[EARLY_LOOK_IDX])
+P0 = 0.12
+TOTAL_PER_ARM = 10_000  # 2,000 new users/arm per checkpoint
+ALPHA = 0.05
+Z_NAIVE = float(stats.norm.isf(ALPHA / 2.0))
+Z_95 = float(stats.norm.isf(0.025))
+LIFT_1X = 0.013  # ~1x MDE (~80% fixed-horizon power)
+LIFT_2X = 0.026  # ~2x MDE
+TAU_DEFAULT = LIFT_1X  # Default mSPRT mixing SD matched to 1x MDE
+KD_RHO = 3.0  # Conservative Kim-DeMets power parameter (OBF-like)
+FUTILITY_CP = 0.20  # Non-binding conditional-power futility threshold under 1x MDE
+GAVI_N_TUNE = float(TOTAL_PER_ARM)
+GAVI_RHO = gavi_optimal_rho(n_tune=GAVI_N_TUNE, alpha=ALPHA)
+
+# Solve boundaries & asymptotic MVN crossing rates
+naive_boundaries = np.full(K, Z_NAIVE)
+c_obf, obf_boundaries = solve_obf_boundaries(CHECKPOINTS, alpha=ALPHA)
+c_poc, poc_boundaries = solve_pocock_boundaries(CHECKPOINTS, alpha=ALPHA)
+ld_obf_boundaries, _ = solve_lan_demets_boundaries(CHECKPOINTS, alpha=ALPHA, spending="obf")
+ld_kd_boundaries, _ = solve_lan_demets_boundaries(
+    CHECKPOINTS, alpha=ALPHA, spending="kim_demets", rho=KD_RHO
+)
+kd_futility_boundaries = solve_non_binding_futility_boundaries(
+    ld_kd_boundaries,
+    CHECKPOINTS,
+    TOTAL_PER_ARM,
+    P0,
+    design_lift=LIFT_1X,
+    cp_threshold=FUTILITY_CP,
+)
+
+naive_mvn_cum, naive_mvn_inc = mvn_cumulative_and_incremental(naive_boundaries, CHECKPOINTS)
+obf_mvn_cum, obf_mvn_inc = mvn_cumulative_and_incremental(obf_boundaries, CHECKPOINTS)
+poc_mvn_fwer = mvn_fwer(poc_boundaries, CHECKPOINTS)
+ld_obf_mvn_fwer = mvn_fwer(ld_obf_boundaries, CHECKPOINTS)
+ld_kd_mvn_fwer = mvn_fwer(ld_kd_boundaries, CHECKPOINTS)
+
+# Expected SE at each checkpoint under H0 for plotting equivalent |z| boundaries
+se_h0_grid = np.sqrt(2.0 * P0 * (1.0 - P0) / (CHECKPOINTS * TOTAL_PER_ARM))
+msprt_z_equiv = msprt_equivalent_z_boundary(se_h0_grid, tau=TAU_DEFAULT, alpha=ALPHA)
+gavi_z_equiv = gavi_equivalent_z_boundary(
+    CHECKPOINTS * TOTAL_PER_ARM, n_tune=GAVI_N_TUNE, alpha=ALPHA
+)
+
+# H0 simulation (50,000 A/A tests at K = 5 checkpoints)
+sim_h0 = simulate_sequential_ab(N_SIMS, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=0.0, seed=SEED)
+single_look_fpr = float(np.mean(np.abs(sim_h0.z_stats[:, -1]) > Z_NAIVE))
+single_look_se = float(np.sqrt(single_look_fpr * (1.0 - single_look_fpr) / N_SIMS))
+
+naive_h0 = evaluate_stopping_rule(sim_h0.z_stats, sim_h0.diff_stats, naive_boundaries, sim_h0.n_cum)
+obf_h0 = evaluate_stopping_rule(sim_h0.z_stats, sim_h0.diff_stats, obf_boundaries, sim_h0.n_cum)
+poc_h0 = evaluate_stopping_rule(sim_h0.z_stats, sim_h0.diff_stats, poc_boundaries, sim_h0.n_cum)
+ld_obf_h0 = evaluate_stopping_rule(sim_h0.z_stats, sim_h0.diff_stats, ld_obf_boundaries, sim_h0.n_cum)
+ld_kd_h0 = evaluate_stopping_rule(sim_h0.z_stats, sim_h0.diff_stats, ld_kd_boundaries, sim_h0.n_cum)
+ld_kd_fut_h0 = evaluate_stopping_rule(
+    sim_h0.z_stats,
+    sim_h0.diff_stats,
+    ld_kd_boundaries,
+    sim_h0.n_cum,
+    futility_boundaries=kd_futility_boundaries,
+)
+msprt_h0_k5 = evaluate_msprt_paths(
+    sim_h0.diff_stats, sim_h0.se_stats, sim_h0.n_cum, tau=TAU_DEFAULT, alpha=ALPHA, true_lift=0.0
+)
+gavi_h0_k5 = evaluate_gavi_paths(
+    sim_h0.diff_stats, sim_h0.se_stats, sim_h0.n_cum, n_tune=GAVI_N_TUNE, alpha=ALPHA, true_lift=0.0
+)
+
+# H1 simulations: 1x MDE and 2x MDE
+sim_1x = simulate_sequential_ab(N_SIMS, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_1X, seed=SEED + 1)
+fh_power_1x = float(np.mean(np.abs(sim_1x.z_stats[:, -1]) > Z_NAIVE))
+fh_se_1x = float(np.sqrt(fh_power_1x * (1.0 - fh_power_1x) / N_SIMS))
+obf_1x = evaluate_stopping_rule(sim_1x.z_stats, sim_1x.diff_stats, obf_boundaries, sim_1x.n_cum)
+poc_1x = evaluate_stopping_rule(sim_1x.z_stats, sim_1x.diff_stats, poc_boundaries, sim_1x.n_cum)
+ld_obf_1x = evaluate_stopping_rule(sim_1x.z_stats, sim_1x.diff_stats, ld_obf_boundaries, sim_1x.n_cum)
+ld_kd_1x = evaluate_stopping_rule(sim_1x.z_stats, sim_1x.diff_stats, ld_kd_boundaries, sim_1x.n_cum)
+ld_kd_fut_1x = evaluate_stopping_rule(
+    sim_1x.z_stats,
+    sim_1x.diff_stats,
+    ld_kd_boundaries,
+    sim_1x.n_cum,
+    futility_boundaries=kd_futility_boundaries,
+)
+msprt_1x = evaluate_msprt_paths(
+    sim_1x.diff_stats, sim_1x.se_stats, sim_1x.n_cum, tau=TAU_DEFAULT, alpha=ALPHA, true_lift=LIFT_1X
+)
+gavi_1x = evaluate_gavi_paths(
+    sim_1x.diff_stats, sim_1x.se_stats, sim_1x.n_cum, n_tune=GAVI_N_TUNE, alpha=ALPHA, true_lift=LIFT_1X
+)
+
+obf_1x_mvn_cum, _, obf_1x_mvn_asn = mvn_h1_power_and_asn(
+    obf_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_1X
+)
+ld_obf_1x_mvn_cum, _, ld_obf_1x_mvn_asn = mvn_h1_power_and_asn(
+    ld_obf_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_1X
+)
+ld_kd_1x_mvn_cum, _, ld_kd_1x_mvn_asn = mvn_h1_power_and_asn(
+    ld_kd_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_1X
+)
+poc_1x_mvn_cum, _, poc_1x_mvn_asn = mvn_h1_power_and_asn(
+    poc_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_1X
+)
+
+sim_2x = simulate_sequential_ab(N_SIMS, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_2X, seed=SEED + 2)
+fh_power_2x = float(np.mean(np.abs(sim_2x.z_stats[:, -1]) > Z_NAIVE))
+fh_se_2x = float(np.sqrt(fh_power_2x * (1.0 - fh_power_2x) / N_SIMS))
+obf_2x = evaluate_stopping_rule(sim_2x.z_stats, sim_2x.diff_stats, obf_boundaries, sim_2x.n_cum)
+poc_2x = evaluate_stopping_rule(sim_2x.z_stats, sim_2x.diff_stats, poc_boundaries, sim_2x.n_cum)
+ld_obf_2x = evaluate_stopping_rule(sim_2x.z_stats, sim_2x.diff_stats, ld_obf_boundaries, sim_2x.n_cum)
+ld_kd_2x = evaluate_stopping_rule(sim_2x.z_stats, sim_2x.diff_stats, ld_kd_boundaries, sim_2x.n_cum)
+ld_kd_fut_2x = evaluate_stopping_rule(
+    sim_2x.z_stats,
+    sim_2x.diff_stats,
+    ld_kd_boundaries,
+    sim_2x.n_cum,
+    futility_boundaries=kd_futility_boundaries,
+)
+msprt_2x = evaluate_msprt_paths(
+    sim_2x.diff_stats, sim_2x.se_stats, sim_2x.n_cum, tau=TAU_DEFAULT, alpha=ALPHA, true_lift=LIFT_2X
+)
+gavi_2x = evaluate_gavi_paths(
+    sim_2x.diff_stats, sim_2x.se_stats, sim_2x.n_cum, n_tune=GAVI_N_TUNE, alpha=ALPHA, true_lift=LIFT_2X
+)
+
+obf_2x_mvn_cum, _, obf_2x_mvn_asn = mvn_h1_power_and_asn(
+    obf_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_2X
+)
+ld_obf_2x_mvn_cum, _, ld_obf_2x_mvn_asn = mvn_h1_power_and_asn(
+    ld_obf_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_2X
+)
+ld_kd_2x_mvn_cum, _, ld_kd_2x_mvn_asn = mvn_h1_power_and_asn(
+    ld_kd_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_2X
+)
+poc_2x_mvn_cum, _, poc_2x_mvn_asn = mvn_h1_power_and_asn(
+    poc_boundaries, CHECKPOINTS, TOTAL_PER_ARM, P0, lift=LIFT_2X
+)
+
+# Adaptive peeking breakdown on identical simulated trajectories (20 dashboard ticks)
+DASHBOARD_LOOKS = 20
+DASHBOARD_T = np.linspace(1.0 / DASHBOARD_LOOKS, 1.0, DASHBOARD_LOOKS)
+sim_dashboard = simulate_sequential_ab(
+    N_SIMS, DASHBOARD_T, TOTAL_PER_ARM, P0, lift=0.0, seed=SEED + 10
+)
+adapt_obf = simulate_adaptive_peeking_bias(
+    n_sims=N_SIMS,
+    checkpoints=DASHBOARD_T,
+    total_per_arm=TOTAL_PER_ARM,
+    p_control=P0,
+    tau=TAU_DEFAULT,
+    alpha=ALPHA,
+    spending="obf",
+    sim=sim_dashboard,
+)
+adapt_kd = simulate_adaptive_peeking_bias(
+    n_sims=N_SIMS,
+    checkpoints=DASHBOARD_T,
+    total_per_arm=TOTAL_PER_ARM,
+    p_control=P0,
+    tau=TAU_DEFAULT,
+    alpha=ALPHA,
+    spending="kim_demets",
+    rho=KD_RHO,
+    sim=sim_dashboard,
+)
+adapt_poc = simulate_adaptive_peeking_bias(
+    n_sims=N_SIMS,
+    checkpoints=DASHBOARD_T,
+    total_per_arm=TOTAL_PER_ARM,
+    p_control=P0,
+    tau=TAU_DEFAULT,
+    alpha=ALPHA,
+    spending="pocock",
+    sim=sim_dashboard,
+)
+
+# Dense continuous monitoring (50 looks) for mSPRT tau sensitivity & GAVI comparison
+DENSE_LOOKS = 50
+DENSE_T = np.linspace(1.0 / DENSE_LOOKS, 1.0, DENSE_LOOKS)
+sim_dense_h0 = simulate_sequential_ab(N_SIMS, DENSE_T, TOTAL_PER_ARM, P0, lift=0.0, seed=SEED + 20)
+sim_dense_1x = simulate_sequential_ab(N_SIMS, DENSE_T, TOTAL_PER_ARM, P0, lift=LIFT_1X, seed=SEED + 21)
+sim_dense_2x = simulate_sequential_ab(N_SIMS, DENSE_T, TOTAL_PER_ARM, P0, lift=LIFT_2X, seed=SEED + 22)
+fh_dense_power_1x = float(np.mean(np.abs(sim_dense_1x.z_stats[:, -1]) > Z_NAIVE))
+
+TAU_MULTS = [0.5, 1.0, 2.0, 4.0]
+tau_sensitivity = []
+for mult in TAU_MULTS:
+    tau_val = mult * LIFT_1X
+    r_h0 = evaluate_msprt_paths(
+        sim_dense_h0.diff_stats, sim_dense_h0.se_stats, sim_dense_h0.n_cum, tau=tau_val, alpha=ALPHA, true_lift=0.0
+    )
+    r_1x = evaluate_msprt_paths(
+        sim_dense_1x.diff_stats, sim_dense_1x.se_stats, sim_dense_1x.n_cum, tau=tau_val, alpha=ALPHA, true_lift=LIFT_1X
+    )
+    r_2x = evaluate_msprt_paths(
+        sim_dense_2x.diff_stats, sim_dense_2x.se_stats, sim_dense_2x.n_cum, tau=tau_val, alpha=ALPHA, true_lift=LIFT_2X
+    )
+    tau_sensitivity.append((mult, tau_val, r_h0, r_1x, r_2x))
+
+msprt_dense_h0_default = tau_sensitivity[1][2]
+msprt_dense_1x_default = tau_sensitivity[1][3]
+msprt_dense_2x_default = tau_sensitivity[1][4]
+
+gavi_dense_h0 = evaluate_gavi_paths(
+    sim_dense_h0.diff_stats, sim_dense_h0.se_stats, sim_dense_h0.n_cum, n_tune=GAVI_N_TUNE, alpha=ALPHA, true_lift=0.0
+)
+gavi_dense_1x = evaluate_gavi_paths(
+    sim_dense_1x.diff_stats, sim_dense_1x.se_stats, sim_dense_1x.n_cum, n_tune=GAVI_N_TUNE, alpha=ALPHA, true_lift=LIFT_1X
+)
+gavi_dense_2x = evaluate_gavi_paths(
+    sim_dense_2x.diff_stats, sim_dense_2x.se_stats, sim_dense_2x.n_cum, n_tune=GAVI_N_TUNE, alpha=ALPHA, true_lift=LIFT_2X
+)
+```
+
+## Summary
+
+Teams want the ability to stop A/B tests early so they can release high-value updates sooner or shut down harmful changes before they affect more users. Checking results repeatedly with a standard fixed-end threshold does not work: across `{python} f"{N_SIMS:,}"` simulated experiments where both versions were identical, peeking `{python} K` times nearly tripled the false-positive rate from the planned `{python} f"{ALPHA:.0%}"` to `{python} f"{naive_h0.cum_rates[-1]:.1%}"`.
+
+- Default choice whenever you can estimate maximum sample size: Use group sequential testing—which evaluates incoming data in discrete batches (groups of users) at a handful of planned checkpoints rather than after every visitor—with conservative early spending and optional early-stop rules that shut down flat experiments with little chance of winning.
+  - Fixed schedules (O'Brien–Fleming): Setting a strict bar early and relaxing it near the end brings false positives back to `{python} f"{obf_h0.cum_rates[-1]:.1%}"`. It catches nearly the same share of moderate wins as waiting until the end (`{python} f"{obf_1x.cum_rates[-1]:.1%}"` versus `{python} f"{fh_power_1x:.1%}"`) and cuts average runtime roughly in half (`{python} f"{obf_2x.asn_fraction:.0%}"` of planned traffic) on large gains (`{python} f"+{LIFT_2X*100:.1f}"` percentage points). Note that early stops exaggerate the size of a win: tests stopping `{python} f"{EARLY_LOOK_T:.0%}"` of the way through averaged `{python} f"+{obf_1x.mean_lift_by_stop[EARLY_LOOK_IDX]*100:.2f}"` percentage points when the real gain was `{python} f"+{LIFT_1X*100:.2f}"` percentage points.
+  - Flexible schedules and early-stop rules for flat tests: Spending the false-positive budget gradually over time (using conservative spending curves such as O'Brien–Fleming or Kim–DeMets) lets teams review on irregular dates, provided check-ins are not triggered by watching live charts (data-dependent peeking pushes false positives back up to `{python} f"{adapt_obf.adaptive_ld_fwer:.1%}"`–`{python} f"{adapt_poc.adaptive_ld_fwer:.1%}"`). Adding optional early-stop rules for clear non-winners cuts average traffic on flat experiments down to `{python} f"{ld_kd_fut_h0.asn_fraction:.0%}"` of planned size while costing only `{python} f"{(ld_kd_1x.cum_rates[-1] - ld_kd_fut_1x.cum_rates[-1])*100:.1f}"` percentage points of sensitivity on moderate wins—and keeps false positives controlled even if a team chooses to override the stop recommendation.
+- When to switch to always-valid testing: Unlike group sequential testing, always-valid testing evaluates results continuously—even after every single observation or live dashboard refresh—so you can check and stop at any moment without inflating false positives. Reserve it for situations where maximum sample size is unpredictable, you need unlimited flexibility to extend a test past its planned horizon, or you are running real-time streaming guardrails and kill-switch monitors for large regressions. Across `{python} DENSE_LOOKS` continuous checks, always-valid tests hold false positives safely below target (`{python} fmt_range(msprt_dense_h0_default.cum_rates[-1], gavi_dense_h0.cum_rates[-1], ".1%")`), at the trade-off of `{python} fmt_range((fh_dense_power_1x - gavi_dense_1x.cum_rates[-1])*100, (fh_dense_power_1x - msprt_dense_1x_default.cum_rates[-1])*100, ".1f")` percentage points lower sensitivity to moderate wins and `{python} f"{gavi_dense_h0.ci_width_ratio_final:.2f}"` times wider final-horizon uncertainty ranges.
+
+```{python}
+#| code-summary: "Show cumulative FPR chart code"
+#| fig-cap: "Cumulative Type I error under H0 across simulated A/A tests. Shaded ribbons around both curves denote ±95% Monte Carlo confidence intervals."
+fig, ax = plt.subplots(figsize=(9.8, 5.0))
+
+ax.fill_between(
+    CHECKPOINTS,
+    naive_h0.cum_ci_low * 100,
+    naive_h0.cum_ci_high * 100,
+    color=COLORS["naive"],
+    alpha=0.18,
+    label="±95% Monte Carlo CI (both curves)",
+)
+ax.plot(
+    CHECKPOINTS,
+    naive_h0.cum_rates * 100,
+    color=COLORS["naive"],
+    marker="o",
+    linewidth=2.5,
+    label=f"Naive Peeking (|z| > {Z_NAIVE:.2f}) — {naive_h0.cum_rates[-1]:.2%} overall FPR",
+)
+
+ax.fill_between(
+    CHECKPOINTS,
+    obf_h0.cum_ci_low * 100,
+    obf_h0.cum_ci_high * 100,
+    color=COLORS["obf_path"],
+    alpha=0.22,
+)
+ax.plot(
+    CHECKPOINTS,
+    obf_h0.cum_rates * 100,
+    color=COLORS["obf_path"],
+    marker="s",
+    linewidth=2.5,
+    label=f"O'Brien–Fleming (c_k = {c_obf:.2f} / √t_k) — {obf_h0.cum_rates[-1]:.2%} overall FPR",
+)
+
+ax.axhline(
+    ALPHA * 100,
+    color=COLORS["obf_bound"],
+    linestyle="--",
+    linewidth=1.4,
+    alpha=0.90,
+    label=f"Nominal α = {ALPHA:.1%}",
+)
+
+for t, y_n, y_o in zip(CHECKPOINTS, naive_h0.cum_rates * 100, obf_h0.cum_rates * 100):
+    ax.annotate(
+        f"{y_n:.1f}%",
+        xy=(t, y_n),
+        xytext=(0, 8),
+        textcoords="offset points",
+        ha="center",
+        fontsize=8.5,
+        fontweight="bold",
+        color=COLORS["naive"],
+    )
+    y_offset = 10 if y_o < 0.3 else 8
+    ax.annotate(
+        f"{y_o:.1f}%",
+        xy=(t, y_o),
+        xytext=(0, y_offset),
+        textcoords="offset points",
+        ha="center",
+        fontsize=8.5,
+        fontweight="bold",
+        color=COLORS["obf_path"],
+    )
+
+ax.set_title(
+    f"Naive Peeking Inflates Type I Error to {naive_h0.cum_rates[-1]:.1%}; "
+    f"O'Brien–Fleming Holds It at {obf_h0.cum_rates[-1]:.1%} ({N_SIMS:,} A/A Runs)",
+    fontsize=12.2,
+    fontweight="bold",
+    pad=12,
+)
+ax.set_xlabel("Information Fraction (Checkpoint t)")
+ax.set_ylabel("Cumulative False-Positive Rate (%)")
+ax.set_xticks(CHECKPOINTS)
+ax.set_ylim(0.0, 16.5)
+ax.legend(loc="upper left", frameon=True, fontsize=8.8)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| echo: false
+headline_df = pd.DataFrame(
+    {
+        "Stopping Rule": [
+            "Fixed Horizon (Single Look at t = 1.0)",
+            f"Naive Peeking (|z| > {Z_NAIVE:.2f} at {K} Looks)",
+            f"O'Brien–Fleming (c_k = {c_obf:.2f} / √t_k)",
+            f"Lan–DeMets OBF Spending ({K} Looks)",
+            f"Kim–DeMets (ρ = {KD_RHO:.0f}, Override Futility)",
+            f"Kim–DeMets (ρ = {KD_RHO:.0f}) + Non-Binding Futility (CP < {FUTILITY_CP:.0%})",
+            f"Pocock (c_k = {c_poc:.2f} at {K} Looks)",
+            f"mSPRT (τ = {TAU_DEFAULT*100:.1f} pp, {K} Looks)",
+            f"GAVI (n_tune = {int(GAVI_N_TUNE):,}, {K} Looks)",
+        ],
+        f"False Positives / {N_SIMS:,}": [
+            f"{int(np.sum(np.abs(sim_h0.z_stats[:, -1]) > Z_NAIVE)):,}",
+            f"{int(naive_h0.cum_counts[-1]):,}",
+            f"{int(obf_h0.cum_counts[-1]):,}",
+            f"{int(ld_obf_h0.cum_counts[-1]):,}",
+            f"{int(ld_kd_h0.cum_counts[-1]):,}",
+            f"{int(ld_kd_fut_h0.cum_counts[-1]):,}",
+            f"{int(poc_h0.cum_counts[-1]):,}",
+            f"{int(msprt_h0_k5.cum_counts[-1]):,}",
+            f"{int(gavi_h0_k5.cum_counts[-1]):,}",
+        ],
+        "Simulated FPR": [
+            f"{single_look_fpr:.2%}",
+            f"{naive_h0.cum_rates[-1]:.2%}",
+            f"{obf_h0.cum_rates[-1]:.2%}",
+            f"{ld_obf_h0.cum_rates[-1]:.2%}",
+            f"{ld_kd_h0.cum_rates[-1]:.2%}",
+            f"{ld_kd_fut_h0.cum_rates[-1]:.2%}",
+            f"{poc_h0.cum_rates[-1]:.2%}",
+            f"{msprt_h0_k5.cum_rates[-1]:.2%}",
+            f"{gavi_h0_k5.cum_rates[-1]:.2%}",
+        ],
+        "95% Monte Carlo CI": [
+            f"[{single_look_fpr - Z_95 * single_look_se:.2%}, {single_look_fpr + Z_95 * single_look_se:.2%}]",
+            f"[{naive_h0.cum_ci_low[-1]:.2%}, {naive_h0.cum_ci_high[-1]:.2%}]",
+            f"[{obf_h0.cum_ci_low[-1]:.2%}, {obf_h0.cum_ci_high[-1]:.2%}]",
+            f"[{ld_obf_h0.cum_ci_low[-1]:.2%}, {ld_obf_h0.cum_ci_high[-1]:.2%}]",
+            f"[{ld_kd_h0.cum_ci_low[-1]:.2%}, {ld_kd_h0.cum_ci_high[-1]:.2%}]",
+            f"[{ld_kd_fut_h0.cum_ci_low[-1]:.2%}, {ld_kd_fut_h0.cum_ci_high[-1]:.2%}]",
+            f"[{poc_h0.cum_ci_low[-1]:.2%}, {poc_h0.cum_ci_high[-1]:.2%}]",
+            f"[{msprt_h0_k5.cum_ci_low[-1]:.2%}, {msprt_h0_k5.cum_ci_high[-1]:.2%}]",
+            f"[{gavi_h0_k5.cum_ci_low[-1]:.2%}, {gavi_h0_k5.cum_ci_high[-1]:.2%}]",
+        ],
+        "H0 ASN (% Max)": [
+            "100.0%",
+            f"{naive_h0.asn_fraction:.1%}",
+            f"{obf_h0.asn_fraction:.1%}",
+            f"{ld_obf_h0.asn_fraction:.1%}",
+            f"{ld_kd_h0.asn_fraction:.1%}",
+            f"{ld_kd_fut_h0.asn_fraction:.1%}",
+            f"{poc_h0.asn_fraction:.1%}",
+            f"{msprt_h0_k5.asn_fraction:.1%}",
+            f"{gavi_h0_k5.asn_fraction:.1%}",
+        ],
+        "Asymptotic / Bound": [
+            f"{ALPHA:.2%} (Normal)",
+            f"{naive_mvn_cum[-1]:.2%} (MVN)",
+            f"{obf_mvn_cum[-1]:.2%} (MVN)",
+            f"{ld_obf_mvn_fwer:.2%} (MVN)",
+            f"{ld_kd_mvn_fwer:.2%} (MVN)",
+            f"≤ {ld_kd_mvn_fwer:.2%} (Non-binding)",
+            f"{poc_mvn_fwer:.2%} (MVN)",
+            f"≤ {ALPHA:.2%} (Asymp. Ville)",
+            f"≤ {ALPHA:.2%} (Asymp. CS)",
+        ],
+    }
+)
+style_table(headline_df)
+```
+
+---
+
+## Power, Runtime Savings & Early-Stop Bias ($H_1$)
+
+To quantify the $H_1$ trade-offs behind each stopping rule, we run `{python} f"{N_SIMS:,}"` simulated A/B tests at two true absolute lifts on $p_0 =$ `{python} f"{P0:.0%}"` ($N =$ `{python} f"{TOTAL_PER_ARM:,}"`/arm): 1× MDE (`{python} f"+{LIFT_1X*100:.1f} pp"`, ~80% fixed-horizon power) and 2× MDE (`{python} f"+{LIFT_2X*100:.1f} pp"`). We cross-check empirical GST power and ASN against Asymptotic (MVN) non-central drift benchmarks ($\mu_k = \Delta / \mathrm{SE}_{\mathrm{alt}}(t_k)$), quantify the impact of adding non-binding conditional-power futility boundaries ($\gamma =$ `{python} f"{FUTILITY_CP:.0%}"`), and compare directly against mSPRT ($\tau =$ `{python} f"{TAU_DEFAULT*100:.1f} pp"`) and scale-invariant GAVI ($n_{\text{tune}} =$ `{python} f"{int(GAVI_N_TUNE):,}"`).
+
+```{python}
+#| code-summary: "Show H1 power, ASN & early-stop bias table code"
+h1_rows = []
+for (
+    scenario,
+    fh_p,
+    fh_se,
+    obf_r,
+    obf_mvn_p,
+    obf_mvn_a,
+    ldo_r,
+    ldo_mvn_p,
+    ldo_mvn_a,
+    kd_r,
+    kd_mvn_p,
+    kd_mvn_a,
+    kdf_r,
+    poc_r,
+    poc_mvn_p,
+    poc_mvn_a,
+    ms_r,
+    gv_r,
+) in [
+    (
+        f"1× MDE (+{LIFT_1X*100:.1f} pp)",
+        fh_power_1x,
+        fh_se_1x,
+        obf_1x,
+        obf_1x_mvn_cum[-1],
+        obf_1x_mvn_asn,
+        ld_obf_1x,
+        ld_obf_1x_mvn_cum[-1],
+        ld_obf_1x_mvn_asn,
+        ld_kd_1x,
+        ld_kd_1x_mvn_cum[-1],
+        ld_kd_1x_mvn_asn,
+        ld_kd_fut_1x,
+        poc_1x,
+        poc_1x_mvn_cum[-1],
+        poc_1x_mvn_asn,
+        msprt_1x,
+        gavi_1x,
+    ),
+    (
+        f"2× MDE (+{LIFT_2X*100:.1f} pp)",
+        fh_power_2x,
+        fh_se_2x,
+        obf_2x,
+        obf_2x_mvn_cum[-1],
+        obf_2x_mvn_asn,
+        ld_obf_2x,
+        ld_obf_2x_mvn_cum[-1],
+        ld_obf_2x_mvn_asn,
+        ld_kd_2x,
+        ld_kd_2x_mvn_cum[-1],
+        ld_kd_2x_mvn_asn,
+        ld_kd_fut_2x,
+        poc_2x,
+        poc_2x_mvn_cum[-1],
+        poc_2x_mvn_asn,
+        msprt_2x,
+        gavi_2x,
+    ),
+]:
+    h1_rows.extend(
+        [
+            {
+                "Scenario": scenario,
+                "Method": "Fixed Horizon (t = 1.0)",
+                "Sim Power (95% MC CI)": f"{fh_p:.1%} [{fh_p - Z_95*fh_se:.1%}, {fh_p + Z_95*fh_se:.1%}]",
+                "MVN Power": "—",
+                "Sim ASN (% Max)": f"{TOTAL_PER_ARM:,} (100.0%)",
+                "MVN ASN": "100.0%",
+                "Early-Stop Rate": "0.0%",
+                "Mean Eff. Lift (t < 1)": "—",
+            },
+            {
+                "Scenario": scenario,
+                "Method": "O'Brien–Fleming",
+                "Sim Power (95% MC CI)": f"{obf_r.cum_rates[-1]:.1%} [{obf_r.cum_ci_low[-1]:.1%}, {obf_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": f"{obf_mvn_p:.1%}",
+                "Sim ASN (% Max)": f"{obf_r.asn:,.0f} ({obf_r.asn_fraction:.1%})",
+                "MVN ASN": f"{obf_mvn_a:.1%}",
+                "Early-Stop Rate": f"{obf_r.early_stop_rate:.1%}",
+                "Mean Eff. Lift (t < 1)": f"+{obf_r.mean_early_lift*100:.2f} pp",
+            },
+            {
+                "Scenario": scenario,
+                "Method": "Lan–DeMets OBF Spend",
+                "Sim Power (95% MC CI)": f"{ldo_r.cum_rates[-1]:.1%} [{ldo_r.cum_ci_low[-1]:.1%}, {ldo_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": f"{ldo_mvn_p:.1%}",
+                "Sim ASN (% Max)": f"{ldo_r.asn:,.0f} ({ldo_r.asn_fraction:.1%})",
+                "MVN ASN": f"{ldo_mvn_a:.1%}",
+                "Early-Stop Rate": f"{ldo_r.early_stop_rate:.1%}",
+                "Mean Eff. Lift (t < 1)": f"+{ldo_r.mean_early_lift*100:.2f} pp",
+            },
+            {
+                "Scenario": scenario,
+                "Method": f"Kim–DeMets (ρ = {KD_RHO:.0f})",
+                "Sim Power (95% MC CI)": f"{kd_r.cum_rates[-1]:.1%} [{kd_r.cum_ci_low[-1]:.1%}, {kd_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": f"{kd_mvn_p:.1%}",
+                "Sim ASN (% Max)": f"{kd_r.asn:,.0f} ({kd_r.asn_fraction:.1%})",
+                "MVN ASN": f"{kd_mvn_a:.1%}",
+                "Early-Stop Rate": f"{kd_r.early_stop_rate:.1%}",
+                "Mean Eff. Lift (t < 1)": f"+{kd_r.mean_early_lift*100:.2f} pp",
+            },
+            {
+                "Scenario": scenario,
+                "Method": f"Kim–DeMets + Futility (CP < {FUTILITY_CP:.0%})",
+                "Sim Power (95% MC CI)": f"{kdf_r.cum_rates[-1]:.1%} [{kdf_r.cum_ci_low[-1]:.1%}, {kdf_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": "—",
+                "Sim ASN (% Max)": f"{kdf_r.asn:,.0f} ({kdf_r.asn_fraction:.1%})",
+                "MVN ASN": "—",
+                "Early-Stop Rate": f"{kdf_r.early_stop_rate:.1%} ({kdf_r.futility_stop_rate:.1%} fut.)",
+                "Mean Eff. Lift (t < 1)": f"+{kdf_r.mean_early_lift*100:.2f} pp",
+            },
+            {
+                "Scenario": scenario,
+                "Method": "Pocock",
+                "Sim Power (95% MC CI)": f"{poc_r.cum_rates[-1]:.1%} [{poc_r.cum_ci_low[-1]:.1%}, {poc_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": f"{poc_mvn_p:.1%}",
+                "Sim ASN (% Max)": f"{poc_r.asn:,.0f} ({poc_r.asn_fraction:.1%})",
+                "MVN ASN": f"{poc_mvn_a:.1%}",
+                "Early-Stop Rate": f"{poc_r.early_stop_rate:.1%}",
+                "Mean Eff. Lift (t < 1)": f"+{poc_r.mean_early_lift*100:.2f} pp",
+            },
+            {
+                "Scenario": scenario,
+                "Method": f"mSPRT (τ = {TAU_DEFAULT*100:.1f} pp, K = {K})",
+                "Sim Power (95% MC CI)": f"{ms_r.cum_rates[-1]:.1%} [{ms_r.cum_ci_low[-1]:.1%}, {ms_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": "—",
+                "Sim ASN (% Max)": f"{ms_r.asn:,.0f} ({ms_r.asn_fraction:.1%})",
+                "MVN ASN": "—",
+                "Early-Stop Rate": f"{ms_r.early_stop_rate:.1%}",
+                "Mean Eff. Lift (t < 1)": f"+{ms_r.mean_early_lift*100:.2f} pp",
+            },
+            {
+                "Scenario": scenario,
+                "Method": f"GAVI (n_tune = {int(GAVI_N_TUNE):,}, K = {K})",
+                "Sim Power (95% MC CI)": f"{gv_r.cum_rates[-1]:.1%} [{gv_r.cum_ci_low[-1]:.1%}, {gv_r.cum_ci_high[-1]:.1%}]",
+                "MVN Power": "—",
+                "Sim ASN (% Max)": f"{gv_r.asn:,.0f} ({gv_r.asn_fraction:.1%})",
+                "MVN ASN": "—",
+                "Early-Stop Rate": f"{gv_r.early_stop_rate:.1%}",
+                "Mean Eff. Lift (t < 1)": f"+{gv_r.mean_early_lift*100:.2f} pp",
+            },
+        ]
+    )
+
+style_table(pd.DataFrame(h1_rows))
+```
+
+```{python}
+#| code-summary: "Show H1 Power vs. ASN Pareto and winner's curse chart code"
+#| fig-cap: "Left: Statistical power vs. Average Sample Number (ASN) trade-off at 1× MDE and 2× MDE across scheduled GST, Kim–DeMets with non-binding futility, and always-valid mSPRT/GAVI. Right: Conditional observed lift and stop share among O'Brien–Fleming experiments stopping at each checkpoint under 1× MDE."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.9))
+
+# Panel 1: Power vs ASN Pareto frontier with clean non-overlapping markers & leader annotations
+methods_1x = [
+    ("Fixed Horizon", 100.0, fh_power_1x * 100, COLORS["neutral"], "D", (94.5, 67.5), "center"),
+    ("OBF", obf_1x.asn_fraction * 100, obf_1x.cum_rates[-1] * 100, COLORS["obf_path"], "s", (86.5, 87.5), "center"),
+    ("KD + Futility", ld_kd_fut_1x.asn_fraction * 100, ld_kd_fut_1x.cum_rates[-1] * 100, COLORS["futility"], "P", (57.5, 81.5), "center"),
+    ("Pocock", poc_1x.asn_fraction * 100, poc_1x.cum_rates[-1] * 100, COLORS["pocock"], "^", (62.5, 60.5), "center"),
+    (
+        f"mSPRT / GAVI (K={K})",
+        0.5 * (msprt_1x.asn_fraction + gavi_1x.asn_fraction) * 100,
+        0.5 * (msprt_1x.cum_rates[-1] + gavi_1x.cum_rates[-1]) * 100,
+        COLORS["msprt"],
+        "o",
+        (86.5, 53.5),
+        "center",
+    ),
+]
+for name, asn_pct, pwr_pct, col, mk, text_xy, ha_align in methods_1x:
+    ax1.scatter(asn_pct, pwr_pct, color=col, marker=mk, s=56, zorder=5)
+    label_txt = (
+        f"{name}\n({asn_pct:.0f}% N, {msprt_1x.cum_rates[-1]*100:.1f}%–{gavi_1x.cum_rates[-1]*100:.1f}%)"
+        if "mSPRT / GAVI" in name
+        else f"{name}\n({asn_pct:.0f}% N, {pwr_pct:.1f}%)"
+    )
+    ax1.annotate(
+        label_txt,
+        xy=(asn_pct, pwr_pct),
+        xytext=text_xy,
+        textcoords="data",
+        fontsize=7.6,
+        fontweight="bold",
+        color=col,
+        ha=ha_align,
+        va="center",
+        arrowprops={"arrowstyle": "-", "color": col, "lw": 0.9, "alpha": 0.75},
+    )
+
+# 2x MDE points plotted as compact open markers with staggered callouts to prevent collision
+methods_2x = [
+    ("Pocock 2×", poc_2x.asn_fraction * 100, poc_2x.cum_rates[-1] * 100, COLORS["pocock"], "^", (28.0, 90.0), "center"),
+    (
+        "mSPRT / GAVI 2×",
+        0.5 * (msprt_2x.asn_fraction + gavi_2x.asn_fraction) * 100,
+        0.5 * (msprt_2x.cum_rates[-1] + gavi_2x.cum_rates[-1]) * 100,
+        COLORS["msprt"],
+        "o",
+        (36.0, 81.5),
+        "center",
+    ),
+    ("OBF / KD 2×", obf_2x.asn_fraction * 100, obf_2x.cum_rates[-1] * 100, COLORS["obf_path"], "s", (66.5, 96.5), "left"),
+]
+for name, asn_pct, pwr_pct, col, mk, text_xy, ha_align in methods_2x:
+    ax1.scatter(asn_pct, pwr_pct, facecolors="white", edgecolors=col, marker=mk, s=48, linewidths=1.8, zorder=5)
+    ax1.annotate(
+        f"{name} ({asn_pct:.0f}% N)",
+        xy=(asn_pct, pwr_pct),
+        xytext=text_xy,
+        textcoords="data",
+        fontsize=7.5,
+        fontweight="bold",
+        color=col,
+        ha=ha_align,
+        va="center",
+        arrowprops={"arrowstyle": "->", "color": col, "lw": 0.9, "alpha": 0.75},
+    )
+
+ax1.set_title("H1 Trade-Off: Power vs. Expected Sample Size", fontsize=11.5, fontweight="bold", pad=10)
+ax1.set_xlabel("Average Sample Number (% of Max N)")
+ax1.set_ylabel("Statistical Power (%)")
+ax1.set_xlim(18.0, 108.0)
+ax1.set_ylim(28.0, 106.0)
+ax1.text(
+    20.5,
+    31.5,
+    f"Filled markers: 1× MDE (+{LIFT_1X*100:.1f} pp)\nOpen markers: 2× MDE (+{LIFT_2X*100:.1f} pp)",
+    fontsize=7.8,
+    color=COLORS["boundary_ref"],
+    bbox=dict(boxstyle="round,pad=0.3", facecolor="#f8f9fa", edgecolor="#dee2e6"),
+)
+sns.despine(ax=ax1)
+
+# Panel 2: Winner's curse across stopping checkpoints under 1x MDE (annotated with stop share)
+valid_k = ~np.isnan(obf_1x.mean_lift_by_stop)
+t_valid = CHECKPOINTS[valid_k]
+lifts_pp = obf_1x.mean_lift_by_stop[valid_k] * 100.0
+stop_shares = obf_1x.inc_rates[valid_k] * 100.0
+bars = ax2.bar(
+    np.arange(len(t_valid)),
+    lifts_pp,
+    width=0.55,
+    color=COLORS["obf_path"],
+    alpha=0.85,
+    label="Mean observed lift given first stop at t",
+)
+ax2.axhline(
+    LIFT_1X * 100.0,
+    color=COLORS["obf_bound"],
+    linestyle="--",
+    linewidth=1.8,
+    label=f"True lift (+{LIFT_1X*100:.2f} pp)",
+)
+for bar, val, share in zip(bars, lifts_pp, stop_shares):
+    mult = val / (LIFT_1X * 100.0)
+    anchor_y = max(val, LIFT_1X * 100.0)
+    share_str = f"{share:.2f}%" if share < 1.0 else f"{share:.1f}%"
+    ax2.annotate(
+        f"+{val:.2f} pp ({mult:.1f}×)\n[{share_str} of runs]",
+        xy=(bar.get_x() + bar.get_width() / 2, anchor_y),
+        xytext=(0, 5),
+        textcoords="offset points",
+        ha="center",
+        va="bottom",
+        fontsize=7.4,
+        fontweight="bold",
+        color=COLORS["obf_bound"],
+    )
+
+ax2.set_title(
+    f"Early-Stop Winner's Curse (OBF at 1× MDE, +{LIFT_1X*100:.1f} pp)",
+    fontsize=11.3,
+    fontweight="bold",
+    pad=10,
+)
+ax2.set_xlabel("Checkpoint of First Crossing (t)")
+ax2.set_ylabel("Conditional Observed Lift (pp)")
+ax2.set_xticks(np.arange(len(t_valid)))
+ax2.set_xticklabels([f"t = {t:.1f}" for t in t_valid])
+ax2.set_ylim(0, max(lifts_pp) * 1.28)
+ax2.legend(loc="upper right", frameon=True, fontsize=8.2)
+sns.despine(ax=ax2)
+
+plt.tight_layout()
+plt.show()
+```
+
+- Power preservation across conservative GST designs: At 1× MDE, O'Brien–Fleming loses only `{python} f"{(fh_power_1x - obf_1x.cum_rates[-1])*100:.2f} pp"` of power relative to a fixed-horizon test (`{python} f"{obf_1x.cum_rates[-1]:.1%}"` vs. `{python} f"{fh_power_1x:.1%}"`, matching the Asymptotic MVN benchmark `{python} f"{obf_1x_mvn_cum[-1]:.1%}"`). Lan–DeMets OBF spending (`{python} f"{ld_obf_1x.cum_rates[-1]:.1%}"`) and Kim–DeMets ($\rho =$ `{python} f"{KD_RHO:.0f}"`, `{python} f"{ld_kd_1x.cum_rates[-1]:.1%}"`) deliver virtually identical power and ASN while supporting flexible review dates.
+- Non-binding futility unlocks null-experiment savings: Adding conditional-power futility boundaries ($\gamma =$ `{python} f"{FUTILITY_CP:.0%}"`) to Kim–DeMets ($\rho =$ `{python} f"{KD_RHO:.0f}"`) stops `{python} f"{ld_kd_fut_h0.futility_stop_rate:.1%}"` of true-null ($H_0$) experiments early—cutting null ASN from `{python} f"{ld_kd_h0.asn_fraction:.1%}"` down to `{python} f"{ld_kd_fut_h0.asn_fraction:.1%}"`—while reducing 1×-MDE power by only `{python} f"{(ld_kd_1x.cum_rates[-1] - ld_kd_fut_1x.cum_rates[-1])*100:.2f} pp"` (`{python} f"{ld_kd_fut_1x.cum_rates[-1]:.1%}"`) and preserving `{python} f"{ld_kd_fut_2x.cum_rates[-1]:.2%}"` power at 2× MDE.
+- Winner's curse on early stops: Conditioning on crossing a high early threshold selects for favorable sampling noise. At 1× MDE (`{python} f"+{LIFT_1X*100:.2f} pp"` true lift), O'Brien–Fleming experiments stopping early average `{python} f"+{obf_1x.mean_early_lift*100:.2f} pp"`, and those stopping at $t =$ `{python} f"{EARLY_LOOK_T:.1f}"` ($|z| >$ `{python} f"{obf_boundaries[EARLY_LOOK_IDX]:.2f}"`) average `{python} f"+{obf_1x.mean_lift_by_stop[EARLY_LOOK_IDX]*100:.2f} pp"`—more than 2× the true effect (while the extreme spike at $t =$ `{python} f"{CHECKPOINTS[0]:.1f}"` reflects only `{python} f"{obf_1x.inc_rates[0]*100:.2f}%"` of runs).
+- Always-valid cost at $K =$ `{python} K` looks: On the same `{python} K`-look grid, mSPRT loses `{python} f"{(fh_power_1x - msprt_1x.cum_rates[-1])*100:.2f} pp"` (`{python} f"{msprt_1x.cum_rates[-1]:.1%}"` power) and scale-invariant GAVI loses `{python} f"{(fh_power_1x - gavi_1x.cum_rates[-1])*100:.2f} pp"` (`{python} f"{gavi_1x.cum_rates[-1]:.1%}"` power) relative to fixed-horizon testing, though both reach `{python} fmt_range(msprt_2x.cum_rates[-1], gavi_2x.cum_rates[-1], ".1%")` power with `{python} fmt_range(gavi_2x.asn_fraction, msprt_2x.asn_fraction, ".1%")` ASN at 2× MDE.
+
+---
+
+## Group Sequential Testing, Non-Binding Futility & Always-Valid Inference
+
+The core architectural split between these two families is monitoring granularity. Group sequential testing (GST) evaluates accumulated data in discrete batches (groups of users) at a finite set of interim checkpoints up to a planned maximum sample size $N$, whereas always-valid inference (AVI) updates valid $p$-values and confidence sequences continuously—in principle after every single incoming observation $n = 1, 2, \dots$—without requiring a pre-committed look schedule or finite horizon.
+
+### Mathematical Formulation
+
+1. Flexible $\alpha$-Spending (Lan–DeMets & Kim–DeMets Power Family): Replaces rigid pre-specified look counts with a continuous cumulative spending function $\alpha^*(t)$ on information fraction $t \in [0, 1]$:
+   - Lan–DeMets OBF-like: $\alpha^*_{\text{OBF}}(t) = 2 - 2\Phi(z_{\alpha/2}/\sqrt{t})$
+   - Lan–DeMets Pocock-like: $\alpha^*_{\text{Pocock}}(t) = \alpha \ln(1 + (e - 1)t)$
+   - Kim–DeMets power family (inside the Lan–DeMets spending framework): $\alpha^*_{\text{KD}}(t; \rho) = \alpha t^\rho$ ($\rho > 0$; $\rho =$ `{python} f"{KD_RHO:.0f}"` yields conservative OBF-like early spending, while $\rho = 1$ yields linear Pocock-like spending).
+   At each realized interim look $t_k$, the efficacy boundary $b_k$ is solved recursively so incremental MVN Type I error matches $\alpha^*(t_k) - \alpha^*(t_{k-1})$. Crucial assumption: look timing $t_k$ must be *independent* of the observed lift.
+2. Non-Binding Conditional-Power Futility Boundaries: Solving efficacy bounds $b_k$ *without* adjusting for futility guarantees asymptotic Type I error $\le \alpha$ even if product teams override a futility stop and run the experiment to completion. At interim look $t_k < 1$, conditional power under the design alternative $\theta = \Delta_{\text{MDE}} / \mathrm{SE}_{\text{alt}}(1)$ drops below threshold $\gamma$ (`{python} f"{FUTILITY_CP:.0%}"`) whenever $|Z_k| < f_k$, where:
+   $$f_k = \max\!\left(0,\; \frac{\tilde{b}_K - (1 - t_k)\theta - \sqrt{1 - t_k}\,\Phi^{-1}(1 - \gamma)}{\sqrt{t_k}} \cdot \frac{\mathrm{SE}_{\text{alt}}}{\mathrm{SE}_{\text{pool}}}\right)$$
+   At our design parameters, $f_k =$ `{python} f"[{', '.join(f'{x:.2f}' for x in kd_futility_boundaries)}]"`—meaning no premature futility stops occur at $t \le$ `{python} f"{CHECKPOINTS[1]:.1f}"`, while flat experiments hovering near zero stop cleanly at $t =$ `{python} f"{CHECKPOINTS[2]:.1f}"` or `{python} f"{CHECKPOINTS[3]:.1f}"` without blocking early detection of harmful regressions ($|Z_k| > b_k$).
+3. Normal-Mixture SPRT (mSPRT; Johari et al., 2017/2022): Places a Gaussian mixing prior $H = \mathcal{N}(0, \tau^2)$ over the unknown lift $\Delta$. At cumulative sample size $n \ge 1$ per arm with observed difference $\hat{\Delta}_n$ and unpooled variance $V_n = \widehat{\mathrm{SE}}_n^2$, the mixture likelihood ratio is:
+   $$\Lambda_n(\tau^2) = \sqrt{\frac{V_n}{V_n + \tau^2}} \exp\!\left(\frac{\tau^2 \hat{\Delta}_n^2}{2 V_n (V_n + \tau^2)}\right)$$
+   For binomial counts with plug-in variance $V_n$, $\Lambda_n$ is an *asymptotic* nonnegative martingale under $H_0$ (in the CLT/Donsker regime) with $\mathbb{E}_{H_0}[\Lambda_n] \approx 1$; Ville's inequality bounds $\Pr_{H_0}(\sup_{n \ge 1} \Lambda_n \ge 1/\alpha) \le \alpha$ for *any* data-dependent stopping time. Inverting $\Lambda_n$ yields the monotone always-valid $p$-value $p_n^{\text{av}} = \min(1, \min_{s \le n} 1/\Lambda_s)$ and time-uniform $(1-\alpha)$ confidence sequence:
+   $$\hat{\Delta}_n \pm \sqrt{\frac{V_n(V_n + \tau^2)}{\tau^2}\left(2\ln\frac{1}{\alpha} + \ln\frac{V_n + \tau^2}{V_n}\right)}$$
+4. Generalized Always-Valid Inference (GAVI / Asymptotic CS; Howard et al., 2021; Waudby-Smith et al., 2024): Replaces mSPRT's metric-specific effect-size prior $\tau$ with a *scale-invariant* tuning parameter $\rho = \sqrt{(-2\ln\alpha + \ln(-2\ln\alpha + 1)) / n_{\text{tune}}}$ chosen to minimize confidence-sequence width near target sample size $n_{\text{tune}}$ (`{python} f"{int(GAVI_N_TUNE):,}"`/arm, giving $\rho =$ `{python} f"{GAVI_RHO:.4f}"`):
+   $$\hat{\Delta}_n \pm \widehat{\mathrm{SE}}_n \sqrt{\frac{n\rho^2 + 1}{n\rho^2}\left(2\ln\frac{1}{\alpha} + \ln(n\rho^2 + 1)\right)}$$
+   Because $n\rho^2$ is dimensionless, GAVI works out-of-the-box across metrics with wildly different variances (conversion rates, revenue, latency) without guessing $\tau$ in metric units.
+
+### Data-Dependent Peeking Breaks Alpha Spending (Not Always-Valid Methods)
+
+To prove why flexible $\alpha$-spending cannot safely power self-serve live dashboards, we evaluate `{python} f"{N_SIMS:,}"` shared A/A trajectories across `{python} DASHBOARD_LOOKS` dashboard ticks ($t_k = k / $ `{python} DASHBOARD_LOOKS` for $k = 1, \dots,$ `{python} DASHBOARD_LOOKS`). Under exogenous Lan–DeMets, the team pre-commits to a 2-look schedule ($t =$ `{python} f"{DASHBOARD_T[DASHBOARD_LOOKS // 2 - 1]:.2f}"` and `1.00`). Under data-dependent misuse, a stakeholder watches the dashboard and declares an "official" first interim look only when $|Z_t|$ exceeds the single-look spending threshold $\Phi^{-1}(1 - \alpha^*(t)/2)$ (otherwise waiting for $t = 1.0$). Both mSPRT ($\tau =$ `{python} f"{TAU_DEFAULT*100:.1f} pp"`) and GAVI ($n_{\text{tune}} =$ `{python} f"{int(GAVI_N_TUNE):,}"`) are evaluated continuously on the exact same trajectories.
+
+```{python}
+#| code-summary: "Show adaptive peeking breakdown chart code"
+#| fig-cap: "Type I error across identical A/A trajectories monitored over dashboard ticks. Exogenous 2-look Lan–DeMets holds nominal α, data-dependent peeking inflates OBF, Kim–DeMets, and Pocock spending well above α, and always-valid mSPRT and GAVI remain strictly ≤ α."
+fig, ax = plt.subplots(figsize=(10.6, 4.6))
+
+exo_mid_t = float(DASHBOARD_T[DASHBOARD_LOOKS // 2 - 1])
+labels = [
+    f"Exogenous 2-Look OBF\n(t = {exo_mid_t:.1f}, 1.0)",
+    "Adaptive Peeking\n(OBF Spend Misuse)",
+    f"Adaptive Peeking\n(Kim–DeMets ρ={KD_RHO:.0f})",
+    "Adaptive Peeking\n(Pocock Spend Misuse)",
+    f"Always-Valid mSPRT\n({DASHBOARD_LOOKS} Ticks)",
+    f"Always-Valid GAVI\n({DASHBOARD_LOOKS} Ticks)",
+]
+rates = [
+    adapt_obf.exogenous_fwer * 100,
+    adapt_obf.adaptive_ld_fwer * 100,
+    adapt_kd.adaptive_ld_fwer * 100,
+    adapt_poc.adaptive_ld_fwer * 100,
+    adapt_obf.msprt_fwer * 100,
+    adapt_obf.gavi_fwer * 100,
+]
+errs = [
+    (adapt_obf.exogenous_ci_high - adapt_obf.exogenous_fwer) * 100,
+    (adapt_obf.adaptive_ld_ci_high - adapt_obf.adaptive_ld_fwer) * 100,
+    (adapt_kd.adaptive_ld_ci_high - adapt_kd.adaptive_ld_fwer) * 100,
+    (adapt_poc.adaptive_ld_ci_high - adapt_poc.adaptive_ld_fwer) * 100,
+    (adapt_obf.msprt_ci_high - adapt_obf.msprt_fwer) * 100,
+    (adapt_obf.gavi_ci_high - adapt_obf.gavi_fwer) * 100,
+]
+bar_colors = [
+    COLORS["obf_path"],
+    COLORS["ld"],
+    COLORS["futility"],
+    COLORS["naive"],
+    COLORS["msprt"],
+    COLORS["gavi"],
+]
+
+x = np.arange(len(labels))
+bars = ax.bar(x, rates, width=0.56, color=bar_colors, alpha=0.88, yerr=errs, capsize=4, error_kw={"lw": 1.5})
+ax.axhline(
+    ALPHA * 100,
+    color=COLORS["obf_bound"],
+    linestyle="--",
+    linewidth=1.6,
+    label=f"Nominal α = {ALPHA:.1%}",
+)
+
+for bar, rate, err in zip(bars, rates, errs):
+    ax.annotate(
+        f"{rate:.2f}%",
+        xy=(bar.get_x() + bar.get_width() / 2, rate + err),
+        xytext=(0, 5),
+        textcoords="offset points",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color=COLORS["obf_bound"],
+    )
+
+ax.set_title(
+    f"Data-Dependent Peeking Breaks Alpha Spending ({adapt_obf.adaptive_ld_fwer:.1%}–{adapt_poc.adaptive_ld_fwer:.1%} FPR); "
+    f"mSPRT & GAVI Hold ≤ {ALPHA:.0%} ({N_SIMS:,} Shared Runs)",
+    fontsize=11.3,
+    fontweight="bold",
+    pad=10,
+)
+ax.set_ylabel("Family-Wise Type I Error Rate (%)")
+ax.set_xticks(x)
+ax.set_xticklabels(labels, fontsize=8.2)
+ax.set_ylim(0, max(rates) * 1.25)
+ax.legend(loc="upper left", frameon=True, fontsize=8.8)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+### Continuous Monitoring: mSPRT Mixing Scale ($\tau$) vs. Scale-Invariant GAVI
+
+Evaluating `{python} f"{N_SIMS:,}"` trajectories across `{python} DENSE_LOOKS` continuous checkpoints ($t_k = k / $ `{python} DENSE_LOOKS`, where fixed-horizon power on the exact same trajectories is `{python} f"{fh_dense_power_1x:.1%}"`) illustrates both mSPRT sensitivity to $\tau$ and how scale-invariant GAVI performs without specifying $\tau$:
+
+```{python}
+#| echo: false
+tau_rows = []
+for mult, tau_val, r_h0, r_1x, r_2x in tau_sensitivity:
+    tau_rows.append(
+        {
+            "Always-Valid Method": f"mSPRT (τ = {mult:.1f}× MDE / {tau_val*100:.2f} pp)",
+            f"H0 FPR ({DENSE_LOOKS} Looks)": f"{r_h0.cum_rates[-1]:.2%}",
+            "Anytime CI Coverage (H0)": f"{r_h0.anytime_ci_coverage:.2%}",
+            "1× MDE Power": f"{r_1x.cum_rates[-1]:.1%}",
+            "1× MDE ASN": f"{r_1x.asn_fraction:.1%}",
+            "2× MDE Power": f"{r_2x.cum_rates[-1]:.1%}",
+            "2× MDE ASN": f"{r_2x.asn_fraction:.1%}",
+            "Final CI Width vs. Wald": f"{r_h0.ci_width_ratio_final:.2f}×",
+        }
+    )
+tau_rows.append(
+    {
+        "Always-Valid Method": f"GAVI (n_tune = {int(GAVI_N_TUNE):,}, ρ = {GAVI_RHO:.4f})",
+        f"H0 FPR ({DENSE_LOOKS} Looks)": f"{gavi_dense_h0.cum_rates[-1]:.2%}",
+        "Anytime CI Coverage (H0)": f"{gavi_dense_h0.anytime_ci_coverage:.2%}",
+        "1× MDE Power": f"{gavi_dense_1x.cum_rates[-1]:.1%}",
+        "1× MDE ASN": f"{gavi_dense_1x.asn_fraction:.1%}",
+        "2× MDE Power": f"{gavi_dense_2x.cum_rates[-1]:.1%}",
+        "2× MDE ASN": f"{gavi_dense_2x.asn_fraction:.1%}",
+        "Final CI Width vs. Wald": f"{gavi_dense_h0.ci_width_ratio_final:.2f}×",
+    }
+)
+style_table(pd.DataFrame(tau_rows))
+```
+
+Why finite-horizon FPR stays well below `{python} f"{ALPHA:.0%}"` and why denser looks *increase* always-valid power: Ville's inequality bounds $\sup_{n \in [1, \infty)}$ against a fixed threshold curve at every $V_n$. Stopping monitoring at a finite horizon $N_{\max}$ leaves most of the infinite-horizon $\alpha$ budget unspent—which is why mSPRT FPR rises gently from `{python} f"{msprt_h0_k5.cum_rates[-1]:.2%}"` (`{python} K` looks) to `{python} f"{adapt_obf.msprt_fwer:.2%}"` (`{python} DASHBOARD_LOOKS` looks) to `{python} f"{msprt_dense_h0_default.cum_rates[-1]:.2%}"` (`{python} DENSE_LOOKS` looks) while remaining strictly $\le$ `{python} f"{ALPHA:.0%}"`, and why 1×-MDE power rises from `{python} f"{msprt_1x.cum_rates[-1]:.1%}"` (`{python} K` looks) to `{python} f"{msprt_dense_1x_default.cum_rates[-1]:.1%}"` (`{python} DENSE_LOOKS` looks). Scale-invariant GAVI tuned to $n_{\text{tune}} =$ `{python} f"{int(GAVI_N_TUNE):,}"` achieves `{python} f"{gavi_dense_1x.cum_rates[-1]:.1%}"` power at 1× MDE (`{python} f"{(fh_dense_power_1x - gavi_dense_1x.cum_rates[-1])*100:.1f} pp"` below fixed-horizon) and `{python} f"{gavi_dense_h0.ci_width_ratio_final:.2f}×"` final-horizon CI width without tuning $\tau$, whereas over-specifying mSPRT $\tau$ (`{python} f"{TAU_MULTS[-1]:.0f}×"` MDE) degrades 1×-MDE power to `{python} f"{tau_sensitivity[-1][3].cum_rates[-1]:.1%}"`.
+
+---
+
+## Details & Methodology
+
+### Simulation Design & Implementation
+
+- Reusable library & tests: Fixed-schedule GST solvers, Lan–DeMets / Kim–DeMets $\alpha$-spending, conditional-power non-binding futility boundaries, mSPRT, scale-invariant GAVI, and vectorized simulators live in [`src/ab_testing/sequential.py`](../src/ab_testing/sequential.py) with calibration and regression tests in [`tests/test_sequential.py`](../tests/test_sequential.py).
+- A/A & A/B setup: `{python} f"{N_SIMS:,}"` vectorized two-arm binomial experiments per scenario ($p_0 =$ `{python} f"{P0:.0%}"`, `{python} f"{TOTAL_PER_ARM:,}"` users/arm at $t = 1.0$, evaluated at $t \in$ `{python} f"{{{', '.join(f'{x:.1f}' for x in CHECKPOINTS)}}}"` with pooled two-proportion $z$-statistics for GST and unpooled variance $V_n$ for mSPRT/GAVI).
+- Boundary solver: Solves $c_k = C_{\text{OBF}} / \sqrt{t_k}$, constant $c_k = C_{\text{Pocock}}$, and recursive Lan–DeMets / Kim–DeMets boundaries via `scipy.optimize.brentq` against `scipy.stats.multivariate_normal.cdf` (`rng=0`, `abseps=1e-6`), yielding $C_{\text{OBF}} =$ `{python} f"{c_obf:.4f}"` (`{python} f"[{', '.join(f'{b:.3f}' for b in obf_boundaries)}]"`), Kim–DeMets ($\rho =$ `{python} f"{KD_RHO:.0f}"`) boundaries `{python} f"[{', '.join(f'{b:.3f}' for b in ld_kd_boundaries)}]"`, non-binding futility inner wedge `{python} f"[{', '.join(f'{b:.3f}' for b in kd_futility_boundaries)}]"`, and $C_{\text{Pocock}} =$ `{python} f"{c_poc:.4f}"`.
+
+### Critical $|z|$-Boundaries Across Checkpoints
+
+```{python}
+#| code-summary: "Show critical z-score boundaries chart code"
+#| fig-cap: "Critical |z|-score boundaries across sequential checkpoints comparing O'Brien–Fleming, Kim–DeMets (with non-binding futility wedge), Pocock, Fixed Horizon/Naive, and equivalent mSPRT and GAVI |z|-thresholds."
+fig, ax = plt.subplots(figsize=(10.2, 5.1))
+
+ax.plot(
+    CHECKPOINTS,
+    obf_boundaries,
+    color=COLORS["obf_bound"],
+    marker="o",
+    markersize=7,
+    linewidth=2.6,
+    zorder=5,
+    label=f"O'Brien–Fleming (c_k = {c_obf:.2f} / √t_k)",
+)
+ax.plot(
+    CHECKPOINTS,
+    ld_kd_boundaries,
+    color=COLORS["ld"],
+    marker="s",
+    markersize=5.2,
+    linestyle="-",
+    linewidth=1.9,
+    alpha=0.88,
+    zorder=4,
+    label=f"Kim–DeMets Spend (ρ = {KD_RHO:.0f})",
+)
+fut_mask = kd_futility_boundaries > 0.0
+ax.plot(
+    CHECKPOINTS[fut_mask],
+    kd_futility_boundaries[fut_mask],
+    color=COLORS["futility"],
+    marker="^",
+    markersize=6.2,
+    linestyle="--",
+    linewidth=2.0,
+    zorder=4,
+    label=f"Non-Binding Futility Wedge (CP < {FUTILITY_CP:.0%})",
+)
+ax.fill_between(
+    CHECKPOINTS[fut_mask],
+    0.0,
+    kd_futility_boundaries[fut_mask],
+    color=COLORS["futility"],
+    alpha=0.12,
+)
+ax.plot(
+    CHECKPOINTS,
+    msprt_z_equiv,
+    color=COLORS["msprt"],
+    marker="D",
+    markersize=5.2,
+    linestyle=":",
+    linewidth=2.1,
+    zorder=4,
+    label=f"mSPRT Equivalent |z| (τ = {TAU_DEFAULT*100:.1f} pp)",
+)
+ax.plot(
+    CHECKPOINTS,
+    gavi_z_equiv,
+    color=COLORS["gavi"],
+    marker="v",
+    markersize=5.2,
+    linestyle=(0, (3, 1, 1, 1)),
+    linewidth=2.0,
+    zorder=4,
+    label=f"GAVI Equivalent |z| (n_tune = {int(GAVI_N_TUNE):,})",
+)
+ax.axhline(
+    c_poc,
+    color=COLORS["pocock"],
+    linestyle="-.",
+    linewidth=1.6,
+    alpha=0.9,
+    label=f"Pocock (constant {c_poc:.2f})",
+)
+ax.axhline(
+    Z_NAIVE,
+    color=COLORS["naive"],
+    linestyle="--",
+    linewidth=1.6,
+    alpha=0.85,
+    label=f"Fixed Horizon / Naive ({Z_NAIVE:.2f})",
+)
+
+for idx, (t, c) in enumerate(zip(CHECKPOINTS, obf_boundaries)):
+    if idx == 3:
+        xy_off = (0, -28)
+        arrow_kw = {"arrowstyle": "-", "color": COLORS["obf_bound"], "lw": 0.8, "alpha": 0.7}
+    elif idx == 4:
+        xy_off = (0, -18)
+        arrow_kw = None
+    else:
+        xy_off = (0, 9)
+        arrow_kw = None
+    ax.annotate(
+        f"{c:.2f}",
+        xy=(t, c),
+        xytext=xy_off,
+        textcoords="offset points",
+        ha="center",
+        fontsize=8.8,
+        fontweight="bold",
+        color=COLORS["obf_bound"],
+        bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.88),
+        arrowprops=arrow_kw,
+        zorder=6,
+    )
+
+ax.set_title(
+    f"Critical |z|-Score Boundaries Across {K} Checkpoints (α = {ALPHA:.2f}, Two-Sided)",
+    fontsize=12.2,
+    fontweight="bold",
+    pad=52,
+)
+ax.set_xlabel("Information Fraction (Checkpoint t)")
+ax.set_ylabel("Critical |z|-Score Boundary")
+ax.set_xticks(CHECKPOINTS)
+ax.set_ylim(0, obf_boundaries.max() * 1.18)
+ax.legend(
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=3,
+    frameon=False,
+    fontsize=8.1,
+)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+### Checkpoint-by-Checkpoint $H_0$ Breakdown
+
+```{python}
+#| code-summary: "Show checkpoint breakdown table code"
+summary_df = pd.DataFrame(
+    {
+        "Checkpoint (t)": [f"{t:.1f}" for t in CHECKPOINTS],
+        "Naive |z|": [f"{b:.3f}" for b in naive_boundaries],
+        "Naive Sim Inc. (%)": [f"{r:.2f}" for r in naive_h0.inc_rates * 100],
+        "Naive MVN Inc. (%)": [f"{r:.2f}" for r in naive_mvn_inc * 100],
+        "Naive Sim Cum. (%)": [f"{r:.2f}" for r in naive_h0.cum_rates * 100],
+        "OBF |z|": [f"{b:.3f}" for b in obf_boundaries],
+        "OBF Sim Inc. (%)": [f"{r:.2f}" for r in obf_h0.inc_rates * 100],
+        "OBF MVN Inc. (%)": [f"{r:.2f}" for r in obf_mvn_inc * 100],
+        "OBF Sim Cum. (%)": [f"{r:.2f}" for r in obf_h0.cum_rates * 100],
+    }
+)
+style_table(summary_df)
+```
+
+---
+
+## Supporting Diagnostics
+
+### Sample A/A Trajectories vs. Boundaries
+
+Each false-positive trajectory is drawn solid up to its first boundary crossing (marked with a dot) and faded to a dotted line afterward. Paths that cross both Naive (earlier) and O'Brien–Fleming (later) are highlighted in teal at their OBF crossing; pure-noise paths crossing only Naive appear in red. Structural boundaries use neutral charcoal/slate so highlighted trajectories remain visually distinct.
+
+```{python}
+#| code-summary: "Show sample trajectories chart code"
+#| fig-cap: "Sample A/A Z-trajectories under H0 plotted against Naive (dashed slate) and O'Brien–Fleming (solid charcoal) boundaries. Paths crossing both thresholds are colored teal and marked at their OBF crossing."
+fig, ax = plt.subplots(figsize=(9.8, 5.5))
+
+n_show = 40
+sample_z = sim_h0.z_stats[:n_show]
+sample_naive_ever = naive_h0.ever_crossed[:n_show, -1]
+sample_obf_ever = obf_h0.ever_crossed[:n_show, -1]
+sample_naive_stop = naive_h0.first_stop_idx[:n_show]
+sample_obf_stop = obf_h0.first_stop_idx[:n_show]
+
+for i in range(n_show):
+    if sample_obf_ever[i]:
+        stop_k = sample_obf_stop[i]
+        color, lw, zorder = COLORS["obf_path"], 1.8, 4
+        ax.plot(CHECKPOINTS[: stop_k + 1], sample_z[i, : stop_k + 1], color=color, alpha=0.92, lw=lw, zorder=zorder)
+        ax.scatter(CHECKPOINTS[stop_k], sample_z[i, stop_k], color=color, s=34, zorder=zorder + 1)
+        if stop_k < K - 1:
+            ax.plot(CHECKPOINTS[stop_k:], sample_z[i, stop_k:], color=color, alpha=0.22, lw=1.1, linestyle=":", zorder=zorder - 1)
+    elif sample_naive_ever[i]:
+        stop_k = sample_naive_stop[i]
+        color, lw, zorder = COLORS["naive"], 1.4, 3
+        ax.plot(CHECKPOINTS[: stop_k + 1], sample_z[i, : stop_k + 1], color=color, alpha=0.82, lw=lw, zorder=zorder)
+        ax.scatter(CHECKPOINTS[stop_k], sample_z[i, stop_k], color=color, s=26, zorder=zorder + 1)
+        if stop_k < K - 1:
+            ax.plot(CHECKPOINTS[stop_k:], sample_z[i, stop_k:], color=color, alpha=0.20, lw=1.0, linestyle=":", zorder=zorder - 1)
+    else:
+        ax.plot(CHECKPOINTS, sample_z[i], color=COLORS["neutral"], alpha=0.18, lw=0.9, zorder=1)
+
+# Legend entries
+ax.plot([], [], color=COLORS["neutral"], alpha=0.5, lw=1.2, label="No false positive")
+ax.plot([], [], color=COLORS["naive"], marker="o", ms=4.5, lw=1.5, label="Naive-only FP (dot = first stop)")
+ax.plot([], [], color=COLORS["obf_path"], marker="o", ms=5.0, lw=1.8, label="OBF FP (dot = first stop)")
+
+# Stopping boundaries in neutral structural colors (distinct from trajectory colors)
+ax.axhline(
+    Z_NAIVE,
+    color=COLORS["boundary_ref"],
+    linestyle="--",
+    linewidth=1.7,
+    label=f"Naive boundary (±{Z_NAIVE:.2f})",
+)
+ax.axhline(-Z_NAIVE, color=COLORS["boundary_ref"], linestyle="--", linewidth=1.7)
+
+ax.plot(
+    CHECKPOINTS,
+    obf_boundaries,
+    color=COLORS["obf_bound"],
+    marker="o",
+    markersize=5,
+    linewidth=2.3,
+    zorder=5,
+    label=f"O'Brien–Fleming (±{c_obf:.2f} / √t_k)",
+)
+ax.plot(CHECKPOINTS, -obf_boundaries, color=COLORS["obf_bound"], marker="o", markersize=5, linewidth=2.3, zorder=5)
+
+for t, c in zip(CHECKPOINTS, obf_boundaries):
+    ax.annotate(
+        f"±{c:.2f}",
+        xy=(t, -c),
+        xytext=(0, -14),
+        textcoords="offset points",
+        ha="center",
+        fontsize=8.5,
+        fontweight="bold",
+        color=COLORS["obf_bound"],
+    )
+
+ax.set_title(
+    f"{n_show} Sample A/A Z-Trajectories Against Naive and O'Brien–Fleming Boundaries",
+    fontsize=12.5,
+    fontweight="bold",
+    pad=38,
+)
+ax.set_xlabel("Information Fraction (Checkpoint t)")
+ax.set_ylabel("Two-Proportion Z-Statistic")
+ax.set_xticks(CHECKPOINTS)
+ax.set_ylim(-5.3, 5.5)
+ax.legend(
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.01),
+    ncol=3,
+    frameon=False,
+    fontsize=8.5,
+)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+### When False Positives Occur (Incremental Alpha Spending)
+
+Dark horizontal tick marks on each bar show the Asymptotic (MVN) incremental spend, confirming empirical-vs-asymptotic calibration at every checkpoint.
+
+```{python}
+#| code-summary: "Show incremental alpha spending chart code"
+#| fig-cap: "Incremental first-crossing false-positive rates by checkpoint under H0, comparing empirical binomial simulations against Asymptotic (MVN) incremental spend ticks."
+fig, ax = plt.subplots(figsize=(9.4, 4.6))
+
+x = np.arange(K)
+width = 0.36
+
+bars_naive = ax.bar(
+    x - width / 2,
+    naive_h0.inc_rates * 100,
+    width=width,
+    color=COLORS["naive"],
+    alpha=0.85,
+    label=f"Naive Peeking (|z| > {Z_NAIVE:.2f})",
+)
+bars_obf = ax.bar(
+    x + width / 2,
+    obf_h0.inc_rates * 100,
+    width=width,
+    color=COLORS["obf_path"],
+    alpha=0.85,
+    label="O'Brien–Fleming",
+)
+
+# Overlay Asymptotic (MVN) incremental spend ticks on every bar
+tick_half = width * 0.42
+for i in range(K):
+    ax.hlines(
+        naive_mvn_inc[i] * 100,
+        x[i] - width / 2 - tick_half,
+        x[i] - width / 2 + tick_half,
+        color="#111111",
+        linewidth=2.0,
+        zorder=5,
+        label="Asymptotic (MVN)" if i == 0 else None,
+    )
+    ax.hlines(
+        obf_mvn_inc[i] * 100,
+        x[i] + width / 2 - tick_half,
+        x[i] + width / 2 + tick_half,
+        color="#111111",
+        linewidth=2.0,
+        zorder=5,
+    )
+
+for bars, mvn_vals, color in [
+    (bars_naive, naive_mvn_inc * 100, COLORS["naive"]),
+    (bars_obf, obf_mvn_inc * 100, COLORS["obf_path"]),
+]:
+    for bar, mvn_v in zip(bars, mvn_vals):
+        h = bar.get_height()
+        anchor_y = max(h, mvn_v)
+        ax.annotate(
+            f"{h:.2f}%",
+            xy=(bar.get_x() + bar.get_width() / 2, anchor_y),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+            color=color,
+        )
+
+ax.set_title(
+    f"First-Crossing False Positives by Checkpoint ({N_SIMS:,} A/A Runs vs. Asymptotic MVN)",
+    fontsize=12.0,
+    fontweight="bold",
+)
+ax.set_xlabel("Information Fraction (Checkpoint t)")
+ax.set_ylabel("Incremental False-Positive Rate (%)")
+ax.set_xticks(x)
+ax.set_xticklabels([f"t = {t:.1f}" for t in CHECKPOINTS])
+ax.set_ylim(0, max(naive_h0.inc_rates.max(), naive_mvn_inc.max()) * 128)
+ax.legend(frameon=True, fontsize=9.0)
+sns.despine(ax=ax)
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## When to Use What (Platform Decision Guide)
+
+- Default sequential test: Use Group Sequential Testing (GST) with conservative early $\alpha$-spending (O'Brien–Fleming or Kim–DeMets power spending inside Lan–DeMets) plus non-binding futility boundaries whenever maximum sample size $N$ can be estimated. Choose fixed-schedule O'Brien–Fleming when review checkpoints follow a pre-set schedule, and flexible $\alpha$-spending (Lan–DeMets OBF or Kim–DeMets $\rho =$ `{python} f"{KD_RHO:.0f}"`) when review dates or traffic ramps vary exogenously (independent of observed lift).
+- Switch to Always-Valid Inference (AVI: mSPRT or scale-invariant GAVI): Only when maximum sample size $N$ is unpredictable, unlimited overrun flexibility is needed, or you are running real-time streaming guardrail and kill-switch monitors for large regressions.
+- Calendar-time and novelty caveat: Even when sequential stopping boundaries control statistical Type I error, halting an experiment early (e.g., at $t = 0.2\text{–}0.4$) can still miss day-of-week seasonality and user-habituation / novelty decay; enforce a minimum calendar duration (typically 1–2 full weekly cycles) for user-facing launches unless stopping for severe harm.
+
+| Framework | Look Schedule Requirement | Type I Error Guarantee | 1× MDE Power Cost vs. Fixed | Best Production Use Case |
+|---|---|---|---|---|
+| Fixed Horizon | Single look at $t = 1.0$ | Asymptotic $\alpha$ (Normal) | Baseline (`0.0 pp`) | Standard feature tests where early stopping is not needed and maximum sensitivity matters. |
+| O'Brien–Fleming GST | Pre-specified (equal or unequal) | Asymptotic $\alpha$ (MVN) | Minimal (`{python} f"{(fh_power_1x - obf_1x.cum_rates[-1])*100:.2f} pp"`) | Default sequential method when max $N$ is known and teams stick to a scheduled review cadence. |
+| Flexible $\alpha$-Spending (Lan–DeMets OBF / Kim–DeMets $\rho =$ `{python} f"{KD_RHO:.0f}"`) | Irregular, exogenous calendar looks | Asymptotic $\alpha$ (MVN) only if look timing is independent of data | Minimal (`{python} f"{(fh_power_1x - ld_obf_1x.cum_rates[-1])*100:.2f}"`–`{python} f"{(fh_power_1x - ld_kd_1x.cum_rates[-1])*100:.2f} pp"`) | Default when max $N$ is known but review timing or traffic ramps flex without triggering looks from live charts. |
+| Kim–DeMets ($\rho =$ `{python} f"{KD_RHO:.0f}"`) + Non-Binding Futility | Irregular, exogenous calendar looks | Asymptotic $\le \alpha$ (even if futility is overridden) | Small (`{python} f"{(fh_power_1x - ld_kd_fut_1x.cum_rates[-1])*100:.2f} pp"`; cuts $H_0$ ASN to `{python} f"{ld_kd_fut_h0.asn_fraction:.1%}"`) | Default high-velocity platform setting: captures fast wins/harms while retiring flat experiments early. |
+| Pocock GST | Pre-specified (equal or unequal) | Asymptotic $\alpha$ (MVN) | Large (`{python} f"{(fh_power_1x - poc_1x.cum_rates[-1])*100:.2f} pp"`) | Rare; only when fast early stopping on moderate lifts outweighs a large power penalty. |
+| Always-Valid Inference: mSPRT & GAVI | Arbitrary continuous / data-dependent peeking | Asymptotic $\le \alpha$ at any stopping time (Ville / AsympCS) | `{python} fmt_range((fh_dense_power_1x - gavi_dense_1x.cum_rates[-1])*100, (fh_dense_power_1x - msprt_dense_1x_default.cum_rates[-1])*100, ".1f", " pp")` (`{python} DENSE_LOOKS` looks) / `{python} fmt_range((fh_power_1x - msprt_1x.cum_rates[-1])*100, (fh_power_1x - gavi_1x.cum_rates[-1])*100, ".1f", " pp")` (`{python} K` looks) | Unpredictable max $N$, unlimited overrun flexibility, or real-time streaming guardrail and kill-switch monitors for large regressions. |

@@ -8,3 +8,9 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Agent customizations
+.agents/
+
+# Local reference notes (untracked)
+reference/
